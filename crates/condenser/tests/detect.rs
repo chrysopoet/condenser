@@ -1,0 +1,61 @@
+//! Which format a command line prints.
+
+use condenser::{detect, Format};
+
+#[test]
+fn each_command_line_has_its_format() {
+    let cases = [
+        ("cargo test", Format::CargoTest),
+        ("cargo test --quiet -p app", Format::CargoTest),
+        ("cargo +nightly test", Format::CargoTest),
+        ("cargo nextest run", Format::CargoTest),
+        ("RUST_BACKTRACE=1 cargo test 2>&1", Format::CargoTest),
+        ("cd app && cargo build --release 2>&1", Format::Cargo),
+        ("cargo clippy --all-targets -- -D warnings", Format::Cargo),
+        ("/usr/local/bin/cargo check", Format::Cargo),
+        ("cargo fmt --check", Format::Plain),
+        ("grep -rn TODO src", Format::Grep),
+        ("rg -n 'fn main'", Format::Grep),
+        ("git grep -n Format", Format::Grep),
+        ("git log --oneline", Format::Plain),
+        ("sed -n '1,40p' src/lib.rs", Format::Exact),
+        ("sed 's/a/b/' file", Format::Plain),
+        ("cargo test 2>&1 | tail -20", Format::Exact),
+        ("cat Cargo.toml", Format::Exact),
+        ("time cargo test", Format::CargoTest),
+        ("env RUST_LOG=debug cargo run", Format::Cargo),
+        ("make test", Format::Plain),
+        ("", Format::Plain),
+    ];
+    for (command, format) in cases {
+        assert_eq!(detect(command), format, "{command}");
+    }
+}
+
+#[test]
+fn an_operator_inside_quotes_does_not_end_the_stage() {
+    assert_eq!(detect("grep -n 'a | b' file"), Format::Grep);
+    assert_eq!(detect("cargo test -- \"x && y\""), Format::CargoTest);
+}
+
+#[test]
+fn a_redirection_is_not_a_background_operator() {
+    assert_eq!(detect("cargo build &> log"), Format::Cargo);
+    assert_eq!(detect("cargo build 2>&1"), Format::Cargo);
+}
+
+#[test]
+fn every_format_is_found_by_its_name() {
+    for format in Format::ALL {
+        assert_eq!(Format::from_name(format.name()), Some(format));
+        assert!(!format.about().is_empty());
+    }
+    assert_eq!(Format::from_name("nonsense"), None);
+}
+
+#[test]
+fn only_exact_output_has_no_budget() {
+    for format in Format::ALL {
+        assert_eq!(format.has_budget(), format != Format::Exact, "{format:?}");
+    }
+}

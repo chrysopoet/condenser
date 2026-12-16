@@ -1,0 +1,137 @@
+//! The budget: fits the lines in a number of characters, keeping the head, the tail and every
+//! failure with the lines around it.
+
+use crate::failure::is_failure;
+use crate::rules::Line;
+
+/// The most lines kept on each side of a failure line, up to the first blank line.
+const FAILURE_CONTEXT: usize = 30;
+
+/// What fitting the lines gave: the lines to print, and how many input lines the budget dropped.
+pub(crate) struct Fitted {
+    pub lines: Vec<String>,
+    pub dropped: usize,
+}
+
+/// The characters a line takes, with its newline.
+fn size(line: &Line) -> usize {
+    line.text.len() + 1
+}
+
+/// Fits `lines` in `budget` characters. Lines that fit are returned as they are. Otherwise the
+/// head and the tail take half of the budget each, every failure line is kept with up to
+/// [`FAILURE_CONTEXT`] lines on each side that are not past a blank line, and each run of other
+/// lines becomes one marker. A first or last line longer than its half is cut inside the line,
+/// unless it is a failure or next to one.
+pub(crate) fn fit(lines: Vec<Line>, budget: usize, full_output: Option<&str>) -> Fitted {
+    let total: usize = lines.iter().map(size).sum();
+    if total <= budget {
+        return Fitted {
+            lines: lines.into_iter().map(|line| line.text).collect(),
+            dropped: 0,
+        };
+    }
+    let n = lines.len();
+    let mut keep = vec![false; n];
+    let mut text: Vec<Option<String>> = vec![None; n];
+
+    for i in (0..n).filter(|&i| is_failure(&lines[i].text)) {
+        keep[i] = true;
+        let mut j = i;
+        while j > 0 && i - j < FAILURE_CONTEXT && !lines[j - 1].text.trim().is_empty() {
+            j -= 1;
+            keep[j] = true;
+        }
+        let mut j = i;
+        while j + 1 < n && j - i < FAILURE_CONTEXT && !lines[j + 1].text.trim().is_empty() {
+            j += 1;
+            keep[j] = true;
+        }
+    }
+
+    // A failure and its block are kept whole; the head and the tail cut only other lines.
+    let half = budget / 2;
+    let mut used = 0;
+    for i in 0..n {
+        if used + size(&lines[i]) > half {
+            if i == 0 && !keep[0] {
+                keep[0] = true;
+                text[0] = Some(cut(&lines[0].text, half));
+            }
+            break;
+        }
+        keep[i] = true;
+        used += size(&lines[i]);
+    }
+    let mut used = 0;
+    for i in (0..n).rev() {
+        if used + size(&lines[i]) > half {
+            if i == n - 1 && !keep[i] {
+                keep[i] = true;
+                text[i] = Some(cut(&lines[i].text, half));
+            }
+            break;
+        }
+        keep[i] = true;
+        used += size(&lines[i]);
+    }
+
+    let mut out = Vec::new();
+    let mut dropped = 0;
+    let mut i = 0;
+    while i < n {
+        if keep[i] {
+            out.push(text[i].take().unwrap_or_else(|| lines[i].text.clone()));
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < n && !keep[i] {
+            i += 1;
+        }
+        let count = i - start;
+        let note = marker(
+            count,
+            lines[start].origin + 1,
+            lines[i - 1].origin + 1,
+            full_output,
+        );
+        let run = &lines[start..i];
+        if run.iter().map(size).sum::<usize>() <= note.len() + 1 {
+            // The marker would take more room than the lines it stands for.
+            out.extend(run.iter().map(|line| line.text.clone()));
+        } else {
+            dropped += count;
+            out.push(note);
+        }
+    }
+    Fitted {
+        lines: out,
+        dropped,
+    }
+}
+
+/// The line that stands for `count` dropped lines, between input lines `first` and `last` (from
+/// 1). The range can hold more lines than `count` when the format's rules dropped some inside it.
+fn marker(count: usize, first: usize, last: usize, full_output: Option<&str>) -> String {
+    let lines = if count == 1 { "line" } else { "lines" };
+    let place = if first == last {
+        format!("line {first}")
+    } else {
+        format!("lines {first}-{last}")
+    };
+    match full_output {
+        Some(path) => format!("[condenser: {count} {lines} dropped from {place} of {path}]"),
+        None => format!("[condenser: {count} {lines} dropped from {place} of the output]"),
+    }
+}
+
+/// The start of `line` in at most `limit` bytes, at a character boundary, and a note of what went.
+fn cut(line: &str, limit: usize) -> String {
+    let mut end = limit.min(line.len());
+    while !line.is_char_boundary(end) {
+        end -= 1;
+    }
+    let dropped = line[end..].chars().count();
+    format!("{} [condenser: {dropped} characters dropped]", &line[..end])
+}

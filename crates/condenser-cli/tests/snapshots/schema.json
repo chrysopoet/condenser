@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "error": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "description": "Stable. Scripts match this, never the message.",
+              "enum": [
+                "usage",
+                "unknown_format",
+                "invalid_setting",
+                "unreadable_input"
+              ]
+            },
+            "message": {
+              "description": "For people; its wording may change.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "format": {
+      "description": "The rules that apply. Given by --format, or detected from --command; plain when neither is given.",
+      "oneOf": [
+        {
+          "const": "cargo",
+          "description": "a Rust build: drops cargo's status lines"
+        },
+        {
+          "const": "cargo-test",
+          "description": "a Rust test run: drops cargo's status lines and the tests that passed or were ignored"
+        },
+        {
+          "const": "grep",
+          "description": "search results (grep -n, rg -n): writes a file name once above its matching lines"
+        },
+        {
+          "const": "exact",
+          "description": "output chosen line by line (sed -n, head, tail, cat): never cut"
+        },
+        {
+          "const": "plain",
+          "description": "any other output: only the budget applies"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What condenser reads, and every --json output of condenser. Each output schema lives under outputs; its definitions are in $defs.",
+  "input": {
+    "filter": {
+      "description": "The output of a command, read on standard input as bytes. Bytes that are not UTF-8 are replaced with U+FFFD; a line ends with \\n or \\r\\n.",
+      "type": "string"
+    }
+  },
+  "outputs": {
+    "error": {
+      "$ref": "#/$defs/error"
+    },
+    "filter": {
+      "additionalProperties": false,
+      "properties": {
+        "dropped_by_budget": {
+          "$ref": "#/$defs/count",
+          "description": "Input lines the budget dropped; each run of them is one marker in text."
+        },
+        "dropped_by_rules": {
+          "$ref": "#/$defs/count",
+          "description": "Input lines the format's rules dropped."
+        },
+        "format": {
+          "$ref": "#/$defs/format"
+        },
+        "lines_in": {
+          "$ref": "#/$defs/count",
+          "description": "The lines of the input."
+        },
+        "lines_out": {
+          "$ref": "#/$defs/count",
+          "description": "The lines of text, markers included."
+        },
+        "text": {
+          "description": "The condensed output, as the command prints it without --json.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "format",
+        "lines_in",
+        "lines_out",
+        "dropped_by_rules",
+        "dropped_by_budget",
+        "text"
+      ],
+      "type": "object"
+    }
+  },
+  "title": "condenser JSON interface"
+}

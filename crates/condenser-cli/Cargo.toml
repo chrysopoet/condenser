@@ -1,0 +1,19 @@
+[package]
+name = "condenser-cli"
+description = "The condenser command: condenses the output of a command read on standard input."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "condenser"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+serde_json.workspace = true
+condenser = { path = "../condenser" }
+
+[dev-dependencies]
+jsonschema = { version = "0.64", default-features = false }

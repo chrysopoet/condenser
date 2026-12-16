@@ -1,0 +1,46 @@
+# condenser (core)
+
+The library that condenses a command's output: the format of each command line, the rules of each format, which lines are failures, and the budget.
+
+- **Depends on:** nothing. It reads no file, runs no program and keeps no state.
+- **Must not depend on:** the command, or any other crate of this repository.
+
+## Interface
+
+| Item | What it does |
+|---|---|
+| `detect(command)` | The `Format` of what a shell command line prints. The last stage of the last pipeline decides. |
+| `Format` | `cargo`, `cargo-test`, `grep`, `exact`, `plain`; `name()`, `about()`, `from_name()`, `ALL`. |
+| `condense(output, &Options)` | The rules of the format, then the budget. Returns `Condensed`. |
+| `Options` | The format, the budget in characters (`DEFAULT_BUDGET`, 4000), and where the caller keeps the full output. |
+| `Condensed` | The text, and the lines in, out, dropped by the rules and dropped by the budget. |
+| `is_failure(line)` | Whether a line reports a failure; the budget never drops one. |
+
+```rust
+use condenser::{condense, detect, Options};
+
+let output = "   Compiling app v0.1.0\ntest a ... ok\ntest b ... FAILED\n";
+let condensed = condense(output, &Options::new(detect("cargo test")));
+assert!(condensed.text.contains("test b ... FAILED"));
+assert!(!condensed.text.contains("test a ... ok"));
+```
+
+## Rules
+
+| Format | Detected from | Drops |
+|---|---|---|
+| `cargo` | `cargo build`, `check`, `clippy`, `run`, `doc`, `install` | cargo's indented status lines (`Compiling`, `Finished`, …), repeated blank lines |
+| `cargo-test` | `cargo test`, `cargo nextest` | as `cargo`, and tests that passed or were ignored, `running N tests`, the summary of a binary with no tests |
+| `grep` | `grep`, `rg`, `git grep` | nothing: a file name over two or more matching lines in a row is written once above them |
+| `exact` | `sed -n`, `head`, `tail`, `cat`, `nl`, `wc` | nothing, and the budget does not apply |
+| `plain` | anything else | nothing; only the budget applies |
+
+A format that drops lines starts its output with one line that says how many and of what kind.
+
+## The budget
+
+Output that fits the budget is returned as it is (lines end with `\n`). Otherwise the head and the tail take half of the budget each, every failure line is kept with up to 30 lines on each side that are not past a blank line, and each other run of lines becomes one marker, `[condenser: N lines dropped from lines A-B of the output]`, which names the file of the full output when the caller gives one. A run shorter than its marker is kept. A first or last line longer than its half is cut inside the line, unless it is a failure or next to one.
+
+## Tests
+
+`tests/fixtures/` holds real output of failing builds, tests and tools, with a hand-labelled `.failures` file each; `tests/fixtures.rs` checks that every labelled line survives a small budget. `tests/properties.rs` checks, for generated output, that nothing panics and no failure line is lost.

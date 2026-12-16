@@ -1,0 +1,90 @@
+//! Real output of failing builds, tests and tools, recorded once into `fixtures/`. Each `.failures`
+//! file lists, by hand, the lines a reader needs to act on the failure.
+
+use std::fs;
+use std::path::Path;
+
+use condenser::{condense, detect, Options};
+
+/// Each fixture and the command line that printed it.
+const FIXTURES: [(&str, &str); 6] = [
+    ("cargo-test", "cargo test"),
+    ("cargo-build", "cargo build"),
+    ("cargo-clippy", "cargo clippy"),
+    ("python", "python3 t.py"),
+    ("git", "git checkout nosuch"),
+    ("grep", "grep -rn 'fn ' crates/condenser/src"),
+];
+
+/// A budget far below every fixture's size, so the budget drops lines in each.
+const SMALL_BUDGET: usize = 120;
+
+fn read(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(name);
+    fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+}
+
+#[test]
+fn every_labelled_failure_line_survives_a_small_budget() {
+    let mut labelled = 0;
+    for (name, command) in FIXTURES {
+        let Ok(failures) = fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/fixtures/{name}.failures")),
+        ) else {
+            continue;
+        };
+        let options = Options::new(detect(command)).with_budget(SMALL_BUDGET);
+        let condensed = condense(&read(&format!("{name}.txt")), &options);
+        for line in failures.lines() {
+            labelled += 1;
+            assert!(
+                condensed.text.lines().any(|kept| kept == line),
+                "{name}: lost {line:?}\n{}",
+                condensed.text
+            );
+        }
+    }
+    assert!(
+        labelled >= 40,
+        "only {labelled} labelled lines were checked"
+    );
+}
+
+#[test]
+fn the_rules_cut_a_failing_test_run_to_its_failures() {
+    let output = read("cargo-test.txt");
+    let condensed = condense(&output, &Options::new(detect("cargo test")));
+    assert_eq!(condensed.dropped_by_budget, 0);
+    assert!(
+        condensed.text.len() * 2 < output.len(),
+        "{} of {} characters kept",
+        condensed.text.len(),
+        output.len()
+    );
+    assert!(!condensed.text.contains("... ok"));
+}
+
+#[test]
+fn grouped_search_results_give_back_every_line() {
+    let output = read("grep.txt");
+    let condensed = condense(&output, &Options::new(detect("grep -rn x .")));
+    assert!(condensed.text.len() < output.len());
+    let mut rebuilt = Vec::new();
+    let mut file: Option<&str> = None;
+    for line in condensed.text.lines() {
+        if let Some(path) = line.strip_suffix(':').filter(|p| !p.contains(':')) {
+            file = Some(path);
+        } else if line
+            .split_once(':')
+            .is_some_and(|(n, _)| n.chars().all(|c| c.is_ascii_digit()))
+        {
+            rebuilt.push(format!("{}:{line}", file.expect("a file name above")));
+        } else {
+            file = None;
+            rebuilt.push(line.to_string());
+        }
+    }
+    assert_eq!(rebuilt, output.lines().collect::<Vec<_>>());
+}
