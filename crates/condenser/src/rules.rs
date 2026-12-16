@@ -41,9 +41,14 @@ const CARGO_STATUS: [&str; 25] = [
 
 /// The lines of `input` after the rules of `format`, and how many lines the rules dropped.
 pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
-    let lines = input.iter().enumerate().map(|(origin, text)| Line {
+    // Colour and cursor codes are removed from every format but `exact`, which is never changed.
+    let unchanged = input.iter().enumerate().map(|(origin, text)| Line {
         text: (*text).to_string(),
         origin,
+    });
+    let lines = unchanged.clone().map(|mut line| {
+        line.text = strip_escape_codes(&line.text);
+        line
     });
     match format {
         Format::Cargo => drop_lines(lines, |line| {
@@ -54,7 +59,7 @@ pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
         }),
         Format::Grep => (group_by_file(lines.collect()), 0),
         Format::Plain => general(lines),
-        Format::Exact => (lines.collect(), 0),
+        Format::Exact => (unchanged.collect(), 0),
     }
 }
 

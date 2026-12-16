@@ -297,3 +297,24 @@ fn garbage_input_never_panics_and_only_loses_escape_codes() {
         assert!(!condensed.text.contains('\u{1b}'));
     }
 }
+
+#[test]
+fn cargo_and_grep_lose_their_colour_codes_before_their_rules() {
+    let build =
+        "\u{1b}[1m\u{1b}[33mwarning\u{1b}[0m: unused\n\u{1b}[1m   Compiling\u{1b}[0m x v0.1.0\n";
+    let condensed = condense(build, &Options::new(Format::Cargo));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 1 line dropped: cargo's status, count and hint lines and blank lines]\nwarning: unused\n"
+    );
+    let search = "\u{1b}[35ma.rs\u{1b}[0m:\u{1b}[32m1\u{1b}[0m:x\na.rs:2:y\n";
+    let condensed = condense(search, &Options::new(Format::Grep));
+    assert_eq!(condensed.text, "a.rs:\n1:x\n2:y\n");
+}
+
+#[test]
+fn exact_output_keeps_its_colour_codes() {
+    let output = "\u{1b}[31mred\u{1b}[0m\n";
+    let condensed = condense(output, &Options::new(Format::Exact));
+    assert_eq!(condensed.text, output);
+}
