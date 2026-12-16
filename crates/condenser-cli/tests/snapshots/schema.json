@@ -57,7 +57,7 @@
         },
         {
           "const": "plain",
-          "description": "any other output: only the budget applies"
+          "description": "any other output: drops repeated and extra blank lines, removes colour codes"
         }
       ]
     }

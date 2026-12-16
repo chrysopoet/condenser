@@ -101,6 +101,7 @@ fn rules_note(format: Format, dropped: usize) -> String {
         Format::CargoTest => {
             "cargo's status, count and hint lines, passing tests and their summaries, ignored tests, blank lines"
         }
+        Format::Plain => "repeated lines and extra blank lines",
         _ => "cargo's status, count and hint lines and blank lines",
     };
     let lines = if dropped == 1 { "line" } else { "lines" };

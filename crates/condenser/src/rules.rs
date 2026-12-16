@@ -53,8 +53,73 @@ pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
             is_cargo_noise(line) || is_backtrace_hint(line) || is_test_noise(line)
         }),
         Format::Grep => (group_by_file(lines.collect()), 0),
-        Format::Exact | Format::Plain => (lines.collect(), 0),
+        Format::Plain => general(lines),
+        Format::Exact => (lines.collect(), 0),
     }
+}
+
+/// The rules for any output, which know nothing of its meaning: colour and cursor codes are
+/// removed, a line that repeats the one before it is dropped, and so are the blank lines after a
+/// blank line. Each rule is a fact of the text's structure, so none guesses at what a line says.
+fn general(lines: impl Iterator<Item = Line>) -> (Vec<Line>, usize) {
+    let mut kept: Vec<Line> = Vec::new();
+    let mut dropped = 0;
+    for mut line in lines {
+        line.text = strip_escape_codes(&line.text);
+        let blank = line.text.trim().is_empty();
+        let after_blank = kept.last().is_none_or(|last| last.text.trim().is_empty());
+        let repeats = kept.last().is_some_and(|last| last.text == line.text);
+        if repeats || (blank && after_blank) {
+            dropped += 1;
+        } else {
+            kept.push(line);
+        }
+    }
+    (kept, dropped)
+}
+
+/// The text with its terminal escape sequences removed: a control sequence (`ESC [` parameters,
+/// intermediates and one final byte) and an operating system command (`ESC ]` up to a bell or
+/// `ESC \`). A bare escape byte is removed; any other character is kept, and a sequence cut off
+/// by the end of the text keeps what came before it.
+pub(crate) fn strip_escape_codes(text: &str) -> String {
+    if !text.contains('\u{1b}') {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '\u{1b}' {
+            out.push(c);
+            continue;
+        }
+        match chars.peek() {
+            Some('[') => {
+                chars.next();
+                // Parameter and intermediate bytes (0x20 to 0x3f), then one final byte (0x40 to
+                // 0x7e). Any other character ends the sequence early, and is kept.
+                while chars
+                    .next_if(|next| ('\u{20}'..='\u{3f}').contains(next))
+                    .is_some()
+                {}
+                chars.next_if(|next| ('\u{40}'..='\u{7e}').contains(next));
+            }
+            Some(']') => {
+                chars.next();
+                while let Some(next) = chars.next() {
+                    if next == '\u{7}' {
+                        break;
+                    }
+                    if next == '\u{1b}' {
+                        chars.next_if_eq(&'\\');
+                        break;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    out
 }
 
 /// Drops the lines `noise` matches, then the blank lines left in a row, and the blank lines at the

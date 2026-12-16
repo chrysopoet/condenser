@@ -50,7 +50,9 @@ impl Format {
                 "search results (grep -n, rg -n): writes a file name once above its matching lines"
             }
             Format::Exact => "output chosen line by line (sed -n, head, tail, cat): never cut",
-            Format::Plain => "any other output: only the budget applies",
+            Format::Plain => {
+                "any other output: drops repeated and extra blank lines, removes colour codes"
+            }
         }
     }
 

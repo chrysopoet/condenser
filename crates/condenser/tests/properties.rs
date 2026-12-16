@@ -48,8 +48,28 @@ proptest! {
     fn exact_and_small_plain_output_are_unchanged(output in output()) {
         let exact = condense(&output, &Options::new(Format::Exact).with_budget(0));
         prop_assert_eq!(&exact.text, &output);
-        let plain = condense(&output, &Options::new(Format::Plain).with_budget(output.len() + 1));
-        prop_assert_eq!(&plain.text, &output);
+    }
+
+    #[test]
+    fn plain_output_with_nothing_to_remove_is_unchanged(output in output()) {
+        // The general rules remove colour codes, repeated lines and blank lines after a blank
+        // line (and a blank first line). Output with none of those comes back as it was.
+        // Take the lines the general rules would keep, and check they come back unchanged.
+        let mut clean: Vec<String> = Vec::new();
+        for line in output.lines().filter(|line| !line.contains('\u{1b}')) {
+            let blank = line.trim().is_empty();
+            let after_blank = clean.last().is_none_or(|last| last.trim().is_empty());
+            if clean.last().is_some_and(|last| last == line) || (blank && after_blank) {
+                continue;
+            }
+            clean.push(line.to_string());
+        }
+        let mut input = clean.join("\n");
+        if !clean.is_empty() {
+            input.push('\n');
+        }
+        let plain = condense(&input, &Options::new(Format::Plain).with_budget(input.len() + 1));
+        prop_assert_eq!(&plain.text, &input);
     }
 
     #[test]

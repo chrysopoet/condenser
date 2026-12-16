@@ -257,3 +257,43 @@ fn cargo_run_drops_the_backtrace_note_after_a_panic_and_keeps_the_panic() {
         "[condenser: 3 lines dropped: cargo's status, count and hint lines and blank lines]\nthread 'main' (1) panicked at src/main.rs:10:21:\nindex out of bounds: the len is 0 but the index is 0\n"
     );
 }
+
+#[test]
+fn any_output_loses_its_colour_codes_repeats_and_blank_runs() {
+    let output = "\u{1b}[31merror\u{1b}[0m: bad\nsame\nsame\n\n\n\u{1b}]8;;https://x\u{7}link\u{1b}]8;;\u{7}\nend\n";
+    let condensed = condense(output, &Options::new(Format::Plain));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 2 lines dropped: repeated lines and extra blank lines]\nerror: bad\nsame\n\nlink\nend\n"
+    );
+    assert_eq!(condensed.dropped_by_rules, 2);
+}
+
+#[test]
+fn an_escape_that_is_not_a_sequence_is_kept() {
+    // `ESC [` followed by a byte outside 0x20 to 0x7e ends no sequence, so the byte is kept.
+    let output = "a\u{1b}[\u{7f}b\n";
+    let condensed = condense(output, &Options::new(Format::Plain));
+    assert_eq!(condensed.text, "a\u{7f}b\n");
+}
+
+#[test]
+fn garbage_input_never_panics_and_only_loses_escape_codes() {
+    // A deterministic generator over a mix of bytes that matter to the escape rules.
+    let alphabet = [
+        '\u{1b}', '[', ']', '\\', '\u{7}', ';', '1', 'm', 'a', ' ', '\n', 'x', '\u{40}', '\u{20}',
+    ];
+    let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+    for _ in 0..2000 {
+        let mut input = String::new();
+        for _ in 0..40 {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            input.push(alphabet[(state >> 33) as usize % alphabet.len()]);
+        }
+        let condensed = condense(&input, &Options::new(Format::Plain));
+        assert!(condensed.lines_out <= condensed.lines_in + 1);
+        assert!(!condensed.text.contains('\u{1b}'));
+    }
+}
