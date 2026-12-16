@@ -1,0 +1,3 @@
+error[E0277]: cannot add `&str` to `u32`
+   --> src/lib.rs:2:7
+error: could not compile `err` (lib) due to 1 previous error

@@ -29,11 +29,11 @@ assert!(!condensed.text.contains("test a ... ok"));
 
 | Format | Detected from | Drops |
 |---|---|---|
-| `cargo` | `cargo build`, `check`, `clippy`, `run`, `doc`, `install` | cargo's indented status lines (`Compiling`, `Finished`, …), repeated blank lines |
-| `cargo-test` | `cargo test`, `cargo nextest` | as `cargo`, and tests that passed or were ignored, `running N tests`, the summary of a binary with no tests |
-| `grep` | `grep`, `rg`, `git grep` | nothing: a file name over two or more matching lines in a row is written once above them |
+| `cargo` | `cargo build`, `check`, `clippy`, `run`, `doc`, `install` | cargo's status lines (`Compiling`, `Finished`, …), warning counts, the rustc and lint hints, the backtrace note, repeated blank lines |
+| `cargo-test` | `cargo test`, `cargo nextest` | as `cargo`, and tests that passed or were ignored, passing summaries, `running N tests`, the summary of a binary with no tests |
+| `grep` | `grep`, `rg`, `git grep` | colour and cursor codes (removed in every format but `exact`); nothing else: a file name over two or more matching lines in a row is written once above them |
 | `exact` | `sed -n`, `head`, `tail`, `cat`, `nl`, `wc` | nothing, and the budget does not apply |
-| `plain` | anything else | nothing; only the budget applies |
+| `plain` | anything else | colour and cursor codes (removed), a line repeated right after itself, blank lines after a blank line |
 
 A format that drops lines starts its output with one line that says how many and of what kind.
 

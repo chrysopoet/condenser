@@ -25,11 +25,11 @@ The format comes from the command line (`detect`), from its last pipeline stage,
 
 | Format | Rules |
 |---|---|
-| `cargo` | drop cargo's indented status lines and repeated blank lines |
-| `cargo-test` | as `cargo`, and drop tests that passed or were ignored, `running N tests`, the summary of a binary with no tests, and the progress lines of `cargo test -q` made only of dots (optionally ending in a count such as `16/31`); a line with any other character is kept |
-| `grep` | write a file name once above two or more of its matches in a row; drops nothing |
+| `cargo` | colour and cursor codes removed first; drop cargo's indented status lines (`Compiling`, `Finished`, `Downloaded`, and the other status words); a target's warning count `warning: `x` (lib) generated N warnings`, with its optional `(run `cargo fix` ...)` or `(N duplicates)` note; `warning: build failed, waiting for other jobs to finish...`; the hints `For more information about this error, try `rustc --explain EXXXX`.` (also `about an error`), `Some errors have detailed explanations: EXXXX, EYYYY.` (each code is one E and digits), and the lint link `= help: for further information visit https://rust-lang.github.io/...`; the note `run with `RUST_BACKTRACE=1` ...` after a panic, and repeated blank lines. A count of errors and the `error: could not compile` line are kept |
+| `cargo-test` | as `cargo`, and drop tests that passed or were ignored, `running N tests`, the summary of a binary that passed (`test result: ok. ...`), the summary of a binary with no tests, the progress lines of `cargo test -q` made only of dots (optionally ending in a count such as `16/31`; a line with any other character is kept), nextest's `Starting N tests` and `PASS` lines, and the note `run with `RUST_BACKTRACE=1` ...` after a panic; a `test result: FAILED` line is kept |
+| `grep` | colour and cursor codes removed (every format except `exact` does this first); write a file name once above two or more of its matches in a row; drops nothing |
 | `exact` | none, and no budget: `sed -n`, `head`, `tail`, `cat` print what the reader chose |
-| `plain` | none; only the budget |
+| `plain` | any output, with rules that know nothing of its meaning: the terminal colour and cursor codes are removed (ECMA-48 `ESC [` control sequences, `ESC ]`, `ESC P`, `ESC X`, `ESC ^` and `ESC _` strings ending at a bell or `ESC \`, and short escapes such as `ESC 7` and `ESC ( B`; CAN and SUB cancel a sequence and are kept), a line identical to the one before it is dropped, and blank lines after a blank line (or at the start) are dropped; then the budget. Each rule reads only the text's structure |
 
 A format that drops lines says how many, and of what kind, in its first line.
 

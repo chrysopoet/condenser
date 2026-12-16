@@ -43,7 +43,7 @@ fn cargo_drops_its_status_lines_and_says_so() {
     let condensed = condense(output, &Options::new(Format::Cargo));
     assert_eq!(
         condensed.text,
-        "[condenser: 3 lines dropped: cargo's status lines and blank lines]\nwarning: unused variable: `x`\n --> src/lib.rs:1:5\n"
+        "[condenser: 3 lines dropped: cargo's status, count and hint lines and blank lines]\nwarning: unused variable: `x`\n --> src/lib.rs:1:5\n"
     );
     assert_eq!(condensed.dropped_by_rules, 3);
 }
@@ -191,4 +191,166 @@ fn a_line_with_a_letter_among_dots_is_kept() {
     let kept: Vec<&str> = condensed.text.lines().skip(1).collect();
     assert_eq!(kept, ["..F..", ".x.. 4/5", "..... 5/x"]);
     assert_eq!(condensed.dropped_by_rules, 2);
+}
+
+#[test]
+fn cargo_drops_the_hint_lines_after_an_error_and_a_lint() {
+    let output = "warning: useless use of `vec!`\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#useless_vec\nerror[E0277]: cannot add `&str` to `u32`\nFor more information about this error, try `rustc --explain E0277`.\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 2 lines dropped: cargo's status, count and hint lines and blank lines]\nwarning: useless use of `vec!`\nerror[E0277]: cannot add `&str` to `u32`\n"
+    );
+    assert_eq!(condensed.dropped_by_rules, 2);
+}
+
+#[test]
+fn a_hint_look_alike_is_kept() {
+    let output = "For more information about this error, try `rustc --explain` with a code.\n  = help: for further information visit the docs\nFor more information about this error, try `rustc --explain X1`.\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(condensed.text, output);
+}
+
+#[test]
+fn cargo_test_drops_the_backtrace_note_after_a_panic() {
+    let output = "thread 'a' panicked at src/lib.rs:1:1:\nboom\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n";
+    let condensed = condense(output, &Options::new(Format::CargoTest));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 1 line dropped: cargo's status, count and hint lines, passing tests and their summaries, ignored tests, blank lines]\nthread 'a' panicked at src/lib.rs:1:1:\nboom\n"
+    );
+}
+
+#[test]
+fn cargo_drops_the_warning_counts_the_wait_and_the_explanation_lists() {
+    let output = "warning: unused variable: `b`\n --> src/lib.rs:7:9\nwarning: `more` (lib) generated 2 warnings (run `cargo fix --lib -p more` to apply 2 suggestions)\nwarning: `more` (lib test) generated 2 warnings (2 duplicates)\nwarning: build failed, waiting for other jobs to finish...\nSome errors have detailed explanations: E0277, E0308.\nFor more information about an error, try `rustc --explain E0308`.\nwarning: `more` (lib) generated lots of warnings\nerror: could not compile `more` (lib) due to 1 previous error; 2 warnings emitted\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 5 lines dropped: cargo's status, count and hint lines and blank lines]\nwarning: unused variable: `b`\n --> src/lib.rs:7:9\nwarning: `more` (lib) generated lots of warnings\nerror: could not compile `more` (lib) due to 1 previous error; 2 warnings emitted\n"
+    );
+}
+
+#[test]
+fn a_list_of_explanations_with_a_code_that_is_not_one_is_kept() {
+    let output = "Some errors have detailed explanations: E0277, nope.\nSome errors have detailed explanations: E0277\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(condensed.text, output);
+}
+
+#[test]
+fn cargo_test_drops_passing_summaries_and_the_nextest_start_but_keeps_a_failure() {
+    let output = "    Starting 3 tests across 1 binary\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n";
+    let condensed = condense(output, &Options::new(Format::CargoTest));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 2 lines dropped: cargo's status, count and hint lines, passing tests and their summaries, ignored tests, blank lines]\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+    );
+}
+
+#[test]
+fn cargo_run_drops_the_backtrace_note_after_a_panic_and_keeps_the_panic() {
+    let output = "     Running `target/debug/more2`\n\nthread 'main' (1) panicked at src/main.rs:10:21:\nindex out of bounds: the len is 0 but the index is 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 3 lines dropped: cargo's status, count and hint lines and blank lines]\nthread 'main' (1) panicked at src/main.rs:10:21:\nindex out of bounds: the len is 0 but the index is 0\n"
+    );
+}
+
+#[test]
+fn any_output_loses_its_colour_codes_repeats_and_blank_runs() {
+    let output = "\u{1b}[31merror\u{1b}[0m: bad\nsame\nsame\n\n\n\u{1b}]8;;https://x\u{7}link\u{1b}]8;;\u{7}\nend\n";
+    let condensed = condense(output, &Options::new(Format::Plain));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 2 lines dropped: repeated lines and extra blank lines]\nerror: bad\nsame\n\nlink\nend\n"
+    );
+    assert_eq!(condensed.dropped_by_rules, 2);
+}
+
+#[test]
+fn an_escape_that_is_not_a_sequence_is_kept() {
+    // `ESC [` followed by a byte outside 0x20 to 0x7e ends no sequence, so the byte is kept.
+    let output = "a\u{1b}[\u{7f}b\n";
+    let condensed = condense(output, &Options::new(Format::Plain));
+    assert_eq!(condensed.text, "a\u{7f}b\n");
+}
+
+#[test]
+fn garbage_input_never_panics_and_only_loses_escape_codes() {
+    // A deterministic generator over a mix of bytes that matter to the escape rules.
+    let alphabet = [
+        '\u{1b}', '[', ']', '\\', '\u{7}', ';', '1', 'm', 'a', ' ', '\n', 'x', '\u{40}', '\u{20}',
+    ];
+    let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+    for _ in 0..2000 {
+        let mut input = String::new();
+        for _ in 0..40 {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            input.push(alphabet[(state >> 33) as usize % alphabet.len()]);
+        }
+        let condensed = condense(&input, &Options::new(Format::Plain));
+        assert!(condensed.lines_out <= condensed.lines_in + 1);
+        assert!(!condensed.text.contains('\u{1b}'));
+    }
+}
+
+#[test]
+fn cargo_and_grep_lose_their_colour_codes_before_their_rules() {
+    let build =
+        "\u{1b}[1m\u{1b}[33mwarning\u{1b}[0m: unused\n\u{1b}[1m   Compiling\u{1b}[0m x v0.1.0\n";
+    let condensed = condense(build, &Options::new(Format::Cargo));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 1 line dropped: cargo's status, count and hint lines and blank lines]\nwarning: unused\n"
+    );
+    let search = "\u{1b}[35ma.rs\u{1b}[0m:\u{1b}[32m1\u{1b}[0m:x\na.rs:2:y\n";
+    let condensed = condense(search, &Options::new(Format::Grep));
+    assert_eq!(condensed.text, "a.rs:\n1:x\n2:y\n");
+}
+
+#[test]
+fn exact_output_keeps_its_colour_codes() {
+    let output = "\u{1b}[31mred\u{1b}[0m\n";
+    let condensed = condense(output, &Options::new(Format::Exact));
+    assert_eq!(condensed.text, output);
+}
+
+fn plain(output: &str) -> String {
+    condense(output, &Options::new(Format::Plain)).text
+}
+
+#[test]
+fn a_short_escape_is_removed_whole() {
+    assert_eq!(plain("a\u{1b}7b\u{1b}cc\n"), "abc\n");
+    assert_eq!(plain("a\u{1b}(Bb\u{1b}%Gc\n"), "abc\n");
+}
+
+#[test]
+fn a_control_string_ends_at_a_bell_or_a_string_terminator() {
+    assert_eq!(plain("a\u{1b}Pq1\u{1b}\\b\n"), "ab\n");
+    assert_eq!(plain("a\u{1b}_x\u{7}b\n"), "ab\n");
+    assert_eq!(plain("a\u{1b}]0;title\u{1b}\\b\n"), "ab\n");
+}
+
+#[test]
+fn cancel_and_substitute_abandon_a_control_string() {
+    assert_eq!(plain("a\u{1b}]0;ti\u{18}b\n"), "a\u{18}b\n");
+    assert_eq!(plain("a\u{1b}]0;ti\u{1a}b\n"), "a\u{1a}b\n");
+}
+
+#[test]
+fn cancel_and_substitute_abandon_a_control_sequence() {
+    assert_eq!(plain("a\u{1b}[3\u{18}b\n"), "a\u{18}b\n");
+    assert_eq!(plain("a\u{1b}[3\u{1a}b\n"), "a\u{1a}b\n");
+}
+
+#[test]
+fn a_parameter_after_an_intermediate_ends_a_control_sequence() {
+    // `ESC [ space 1 m`: the intermediate comes before the parameter, so the sequence ends at
+    // the `1`, which is kept.
+    assert_eq!(plain("a\u{1b}[ 1mb\n"), "a1mb\n");
 }

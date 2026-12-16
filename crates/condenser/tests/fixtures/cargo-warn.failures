@@ -1,0 +1,4 @@
+warning: unused variable: `b`
+ --> src/lib.rs:7:9
+warning: unused variable: `c`
+ --> src/lib.rs:8:9

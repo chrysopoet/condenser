@@ -1,0 +1,5 @@
+thread 'tests::bad' (30161777) panicked at src/lib.rs:5:20:
+assertion `left == right` failed
+  left: 0
+ right: 4
+error: test failed, to rerun pass `--lib`

@@ -41,11 +41,11 @@
       "oneOf": [
         {
           "const": "cargo",
-          "description": "a Rust build: drops cargo's status lines"
+          "description": "a Rust build: drops cargo's status, count and hint lines"
         },
         {
           "const": "cargo-test",
-          "description": "a Rust test run: drops cargo's status lines and the tests that passed or were ignored"
+          "description": "a Rust test run: drops cargo's status, count and hint lines and the tests that passed or were ignored"
         },
         {
           "const": "grep",
@@ -57,7 +57,7 @@
         },
         {
           "const": "plain",
-          "description": "any other output: only the budget applies"
+          "description": "any other output: drops repeated and extra blank lines, removes colour codes"
         }
       ]
     }

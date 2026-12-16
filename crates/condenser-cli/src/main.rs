@@ -31,7 +31,7 @@ marker that says which lines went.
 
   cargo test 2>&1 | condenser filter --command \"cargo test\"   cargo's rules, then the budget
   grep -rn TODO . | condenser filter --format grep           each file name written once
-  make 2>&1 | condenser filter --budget 8000                 only the budget
+  make 2>&1 | condenser filter --budget 8000                 general rules, then the budget
 
 `condenser schema` prints the input, the JSON of every --json output, and every error code.";
 

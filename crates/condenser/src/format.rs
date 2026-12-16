@@ -42,15 +42,17 @@ impl Format {
     /// One line on what the format drops.
     pub fn about(self) -> &'static str {
         match self {
-            Format::Cargo => "a Rust build: drops cargo's status lines",
+            Format::Cargo => "a Rust build: drops cargo's status, count and hint lines",
             Format::CargoTest => {
-                "a Rust test run: drops cargo's status lines and the tests that passed or were ignored"
+                "a Rust test run: drops cargo's status, count and hint lines and the tests that passed or were ignored"
             }
             Format::Grep => {
                 "search results (grep -n, rg -n): writes a file name once above its matching lines"
             }
             Format::Exact => "output chosen line by line (sed -n, head, tail, cat): never cut",
-            Format::Plain => "any other output: only the budget applies",
+            Format::Plain => {
+                "any other output: drops repeated and extra blank lines, removes colour codes"
+            }
         }
     }
 
