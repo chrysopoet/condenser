@@ -46,7 +46,9 @@ pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
         origin,
     });
     match format {
-        Format::Cargo => drop_lines(lines, is_cargo_noise),
+        Format::Cargo => drop_lines(lines, |line| {
+            is_cargo_noise(line) || is_backtrace_hint(line)
+        }),
         Format::CargoTest => drop_lines(lines, |line| {
             is_cargo_noise(line) || is_backtrace_hint(line) || is_test_noise(line)
         }),

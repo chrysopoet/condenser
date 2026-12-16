@@ -247,3 +247,13 @@ fn cargo_test_drops_passing_summaries_and_the_nextest_start_but_keeps_a_failure(
         "[condenser: 2 lines dropped: cargo's status, count and hint lines, passing tests and their summaries, ignored tests, blank lines]\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
     );
 }
+
+#[test]
+fn cargo_run_drops_the_backtrace_note_after_a_panic_and_keeps_the_panic() {
+    let output = "     Running `target/debug/more2`\n\nthread 'main' (1) panicked at src/main.rs:10:21:\nindex out of bounds: the len is 0 but the index is 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 3 lines dropped: cargo's status, count and hint lines and blank lines]\nthread 'main' (1) panicked at src/main.rs:10:21:\nindex out of bounds: the len is 0 but the index is 0\n"
+    );
+}
