@@ -1,0 +1,12 @@
+[package]
+name = "condenser-consumer"
+description = "A stand-in for a product that depends on condenser. Its tests use the library crate, never the command, to prove that it is enough."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+condenser = { path = "../condenser" }

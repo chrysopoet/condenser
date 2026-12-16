@@ -1,8 +1,47 @@
 # condenser
 
-Pipe CLI. Turns data flowing through a pipe back into something usable.
+Pipe filter. Cuts a command's output to what a reader with little room needs, such as an AI model: drops known noise, keeps every failure, and fits the rest in a budget.
 
 Part of the [chrysopoet](https://github.com/chrysopoet) family. Stage: not started.
 
-## License
+## Why condenser
 
+- **Failures are never cut.** Errors, warnings, failing tests, panics and tracebacks are kept with the lines around them, whatever the budget.
+- **Exact rules, no guessing.** A line is dropped only by a rule that knows its format, or by the budget; a line no rule knows is kept or counted in a marker.
+- **Every cut is named.** Each run of dropped lines becomes one marker that says how many and which lines, and where the whole output is kept.
+- **Output chosen line by line stays whole.** `sed -n`, `head`, `tail` and `cat` print what the reader asked for, so it is never cut.
+
+### How it works
+
+[The core](crates/condenser/README.md) detects the format from the command line, applies that format's rules (cargo's status lines, passing tests, a file name repeated over search results), then fits what is left in a budget of characters: the head and the tail, and every failure with its block. It reads no file and runs nothing; [the command](crates/condenser-cli/README.md) reads standard input and prints the result.
+
+## Quick start
+
+### Install
+
+You need Rust 1.89 or newer, with `cargo`. Its behaviour is verified on macOS. Linux is checked in a container; Windows is checked only under Wine.
+
+```sh
+git clone https://github.com/chrysopoet/condenser
+cd condenser
+cargo install --path crates/condenser-cli    # puts `condenser` on your PATH
+```
+
+### Use
+
+A long log with one error in the middle keeps its head, its tail and the error, with a marker for each run of dropped lines:
+
+```sh
+seq 1 600 | sed 's/^/step /; 300s/.*/error: step 300 failed/' > build.log
+condenser filter --budget 1000 --full-output build.log < build.log
+```
+
+For a known command, name it so its rules apply: `cargo test 2>&1 | condenser filter --command "cargo test"`.
+
+## Explore further
+
+- **Commands and formats:** `condenser --help` lists the commands, and `condenser schema` prints the input, every format, every `--json` output and every error code. `cargo doc --open` documents the library.
+- **Decisions:** the design is in [`docs/adr/`](docs/adr/).
+- **Crates:** each has its own README in [`crates/`](crates/): [core](crates/condenser/README.md), [command](crates/condenser-cli/README.md), [consumer test](crates/condenser-consumer/README.md).
+
+## License

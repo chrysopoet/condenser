@@ -1,0 +1,170 @@
+//! The rules of each format, and the budget.
+
+use condenser::{condense, Format, Options};
+
+fn lines(count: usize, prefix: &str) -> String {
+    (1..=count).map(|i| format!("{prefix} {i}\n")).collect()
+}
+
+#[test]
+fn output_under_the_budget_is_unchanged() {
+    let output = "one\ntwo\n\nthree\n";
+    let condensed = condense(output, &Options::new(Format::Plain));
+    assert_eq!(condensed.text, output);
+    assert_eq!(condensed.lines_in, 4);
+    assert_eq!(condensed.lines_out, 4);
+    assert_eq!(condensed.dropped_by_rules + condensed.dropped_by_budget, 0);
+}
+
+#[test]
+fn output_without_a_last_newline_keeps_none() {
+    let condensed = condense("one\ntwo", &Options::new(Format::Plain));
+    assert_eq!(condensed.text, "one\ntwo");
+}
+
+#[test]
+fn empty_output_stays_empty() {
+    let condensed = condense("", &Options::new(Format::CargoTest));
+    assert_eq!(condensed.text, "");
+    assert_eq!(condensed.lines_out, 0);
+}
+
+#[test]
+fn exact_output_is_never_cut() {
+    let output = lines(5000, "line");
+    let condensed = condense(&output, &Options::new(Format::Exact).with_budget(10));
+    assert_eq!(condensed.text, output);
+    assert_eq!(condensed.dropped_by_budget, 0);
+}
+
+#[test]
+fn cargo_drops_its_status_lines_and_says_so() {
+    let output = "   Compiling app v0.1.0 (/src/app)\n    Checking dep v1.0.0\nwarning: unused variable: `x`\n --> src/lib.rs:1:5\n    Finished `dev` profile in 0.1s\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 3 lines dropped: cargo's status lines and blank lines]\nwarning: unused variable: `x`\n --> src/lib.rs:1:5\n"
+    );
+    assert_eq!(condensed.dropped_by_rules, 3);
+}
+
+#[test]
+fn a_status_word_in_a_message_is_kept() {
+    let output = "Compiling is slow\nerror: Finished early\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(condensed.text, output);
+}
+
+#[test]
+fn cargo_test_drops_passing_and_ignored_tests_and_empty_binaries() {
+    let output = "\nrunning 3 tests\ntest a ... ok\ntest b ... ignored\ntest c ... ignored, slow\ntest d ... FAILED\n\ntest result: FAILED. 1 passed; 1 failed\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored\n\n";
+    let condensed = condense(output, &Options::new(Format::CargoTest));
+    let kept: Vec<&str> = condensed.text.lines().skip(1).collect();
+    assert_eq!(
+        kept,
+        [
+            "test d ... FAILED",
+            "",
+            "test result: FAILED. 1 passed; 1 failed",
+            ""
+        ]
+    );
+    assert_eq!(condensed.dropped_by_rules, 9);
+    assert_eq!(condensed.lines_in, 13);
+}
+
+#[test]
+fn grep_writes_a_file_name_once_above_two_or_more_matches() {
+    let output =
+        "src/a.rs:1:fn a() {}\nsrc/a.rs:7:fn b() {}\nsrc/b.rs:3:fn c() {}\nBinary file x matches\n";
+    let condensed = condense(output, &Options::new(Format::Grep));
+    assert_eq!(
+        condensed.text,
+        "src/a.rs:\n1:fn a() {}\n7:fn b() {}\nsrc/b.rs:3:fn c() {}\nBinary file x matches\n"
+    );
+    assert_eq!(condensed.dropped_by_rules, 0);
+}
+
+#[test]
+fn the_budget_keeps_head_and_tail_and_marks_the_middle() {
+    let output = lines(1000, "line");
+    let condensed = condense(&output, &Options::new(Format::Plain).with_budget(200));
+    let text = &condensed.text;
+    assert!(text.starts_with("line 1\nline 2\n"), "{text}");
+    assert!(text.ends_with("line 999\nline 1000\n"), "{text}");
+    let marker = text
+        .lines()
+        .find(|line| line.starts_with("[condenser: "))
+        .expect("a marker");
+    assert!(marker.contains("lines dropped from lines"), "{marker}");
+    assert_eq!(
+        condensed.dropped_by_budget + condensed.lines_out - 1,
+        1000,
+        "every input line is kept or counted in the marker"
+    );
+    assert!(text.len() < 300, "{}", text.len());
+}
+
+#[test]
+fn the_budget_keeps_a_failure_and_its_block() {
+    let mut output = lines(500, "noise");
+    output.push_str("\nerror: it broke\n  at step 3\n  at step 4\n\n");
+    output.push_str(&lines(500, "more"));
+    let condensed = condense(&output, &Options::new(Format::Plain).with_budget(200));
+    for line in ["error: it broke", "  at step 3", "  at step 4"] {
+        assert!(condensed.text.lines().any(|l| l == line), "{line}");
+    }
+}
+
+#[test]
+fn a_marker_names_the_file_of_the_full_output() {
+    let output = lines(1000, "line");
+    let options = Options::new(Format::Plain)
+        .with_budget(200)
+        .with_full_output("/tmp/full.log");
+    let condensed = condense(&output, &options);
+    assert!(
+        condensed.text.contains("dropped from lines 14-")
+            && condensed.text.contains("of /tmp/full.log]"),
+        "{}",
+        condensed.text
+    );
+}
+
+#[test]
+fn a_short_run_is_kept_rather_than_marked() {
+    let mut output = lines(400, "noise");
+    output.push_str("error: one\n\nerror: two\n");
+    output.push_str(&lines(400, "noise"));
+    let condensed = condense(&output, &Options::new(Format::Plain).with_budget(100));
+    assert!(
+        condensed.text.contains("error: one\n\nerror: two\n"),
+        "{}",
+        condensed.text
+    );
+}
+
+#[test]
+fn a_long_first_line_is_cut_inside_the_line() {
+    let output = format!("{}\nend\n", "x".repeat(10_000));
+    let condensed = condense(&output, &Options::new(Format::Plain).with_budget(100));
+    let first = condensed.text.lines().next().unwrap();
+    assert!(
+        first.ends_with("[condenser: 9950 characters dropped]"),
+        "{first}"
+    );
+}
+
+#[test]
+fn a_long_failure_line_is_never_cut() {
+    let line = format!("error: {}", "x".repeat(10_000));
+    let output = format!("{line}\nend\n");
+    let condensed = condense(&output, &Options::new(Format::Plain).with_budget(100));
+    assert!(condensed.text.lines().any(|l| l == line));
+}
+
+#[test]
+fn crlf_line_ends_become_lf() {
+    let condensed = condense("a\r\nb\r\n", &Options::new(Format::Plain));
+    assert_eq!(condensed.text, "a\nb\n");
+}

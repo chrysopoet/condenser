@@ -1,0 +1,70 @@
+# ADR bgkf: condenser: exact format rules and a character budget that never drops a failure
+
+## Context
+
+A build, a test run or a search can print thousands of lines. A reader with little room, such as an AI model whose every input token costs time and money, needs the failures and the shape of the output, not every line. Today a program in that place either passes the whole output on, or cuts it at a fixed length, which loses whatever comes after the cut, and a build's errors often come last.
+
+**The field, checked on 2026-12-16 from documentation and published tests (nothing was run):**
+
+- **Command proxies** rewrite each shell command into a filtered form, with one filter per known command: removal, grouping, truncation and deduplication, and the full output saved to a log when they cut. They are the closest alternative. Their published savings are their own counts; the one independent paired test found a small ceiling, and one run that cost more than no filter.
+- **Agent harnesses** cut a tool's output at a fixed length. The cut keeps no failure that falls past it.
+- **Running the command elsewhere and returning a summary,** or **a proxy that compresses tool results in the request path,** change how the caller runs tools or talks to its model; neither is a filter another program can call.
+- **Summarising the output with a model** costs tokens to save tokens, and its result varies from run to run.
+
+What none of them states is a rule that a failure survives: a filter either knows a command or it truncates. condenser is built for that advantage: **a failure is never dropped, whatever the output and the budget,** shown by tests on real failing output and on generated output. Its saving for a given caller is that caller's measurement.
+
+## Decision
+
+### What it is
+
+condenser is a library with a small command. It takes a command's output, the format of that output and a budget, and returns a shorter text and counts. It runs nothing and reads no file: the caller runs the command, keeps the whole output if it wants, and names where. It ships a command because a script or a person pipes output through it (`cmd | condenser filter`); the command keeps no data, so there is nothing of its own on the machine to see or remove.
+
+### Formats
+
+The format comes from the command line (`detect`), from its last pipeline stage, or is named. Each format's rules are exact: they match the structure of a line in that tool's output, never its wording, and a line no rule knows is kept.
+
+| Format | Rules |
+|---|---|
+| `cargo` | drop cargo's indented status lines and repeated blank lines |
+| `cargo-test` | as `cargo`, and drop tests that passed or were ignored, `running N tests` and the summary of a binary with no tests |
+| `grep` | write a file name once above two or more of its matches in a row; drops nothing |
+| `exact` | none, and no budget: `sed -n`, `head`, `tail`, `cat` print what the reader chose |
+| `plain` | none; only the budget |
+
+A format that drops lines says how many, and of what kind, in its first line.
+
+### The budget
+
+- **A budget in characters,** 4000 by default (about a thousand tokens), from `--budget`, then `CONDENSER_BUDGET`, then the default. Output within it is unchanged.
+- **Failures are kept first.** A failure is a line in a known shape: a compiler diagnostic, a test runner's verdict, a panic, a traceback and its exception, a shell's error. Each is kept with up to 30 lines on each side, not past a blank line, so a diagnostic keeps its source excerpt and a failing test its output. These lines are kept even when they alone pass the budget.
+- **Then the head and the tail,** half of the budget each.
+- **Every other run of lines becomes one marker** that counts the lines and gives their line numbers, and names the file of the full output when the caller gives one. A run no longer than its marker is kept. A first or last line longer than its half is cut inside the line, unless it is kept as a failure.
+
+### Interface and crates
+
+- **Library:** `detect(command) -> Format`, `condense(output, &Options) -> Condensed`, `is_failure(line)`. `Options` holds the format, the budget and the name of the full output; `Condensed` holds the text and the lines in, out, dropped by the rules and dropped by the budget.
+- **Command:** `condenser filter` (`--command LINE` or `--format NAME`, `--budget`, `--full-output PATH`) and `condenser schema`, both with `--json` (schema always prints JSON). It uses the exit codes every product uses (0, 1, 2, 130, 141) and none of its own.
+- **Crates:** `condenser` (the core, no dependencies), `condenser-cli` (the command, which nothing depends on) and `condenser-consumer` (tests only, through the library). The core has no port: it reads and writes nothing, so it has no outside world to adapt to.
+
+### Systems, tests, stage and publishing
+
+The core is plain string handling, the same on every system; the command reads standard input and writes standard output. Behaviour is verified on macOS; Linux is checked in a container, and Windows only under Wine. Every test runs in the CI group and in every local group: no test needs a model, the network or a long run. No stage is recorded yet; the owner records it. Publishing needs the criteria every product meets: the systems supported, an interface that has stopped changing, and a repository checked for secrets and internal paths. Another product uses condenser through a path dependency while both are developed side by side, and through a git tag once it is stable.
+
+## Consequences
+
+- A caller that pipes a long output through condenser keeps every failure and the head and tail, and knows from each marker what was dropped and where to read it.
+- A failure in a shape condenser does not know can be dropped by the budget when it is far from the head, the tail and every known failure. Each new shape is a rule with a test and a fixture.
+- When failures and their blocks pass the budget, the output passes it too: losing a failure costs more than the extra characters.
+- The saving depends on the caller's output. A reader of mostly short outputs saves little, since output within the budget is unchanged.
+- Formats beyond these five, such as other test runners and diffs, are later work, each with its own fixtures.
+
+## Alternatives considered
+
+- **Truncation at a fixed length.** Simple, and loses every failure past the cut. Kept as the budget's last step only, after failures are taken out.
+- **Rules alone, with no budget.** Covers only the commands with rules; any other long output passes whole.
+- **A budget alone, with no rules.** Spends the budget on lines a rule knows to be noise, such as passing tests.
+- **Summarising with a model.** Costs tokens, varies between runs, and can drop or invent a failure.
+- **Rules for diffs.** Every line of a diff can matter to its reader; dropping context lines loses what a patch needs. Left to the budget.
+- **condenser writing the full output itself.** Makes a filter keep data on the machine. The caller already has the output, and `tee` writes it; condenser only names the file.
+- **Running the command itself, as a proxy does.** Puts process handling, signals and the shell inside the filter, and ties it to one way of calling tools. A filter of text works for any caller.
+- **A library alone.** The main use is a pipe in a shell, where a command is the interface.

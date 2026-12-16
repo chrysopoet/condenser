@@ -1,0 +1,11 @@
+step 0
+step 1
+step 2
+Traceback (most recent call last):
+  File "/tmp/cond-fx/t.py", line 12, in <module>
+    main()
+  File "/tmp/cond-fx/t.py", line 10, in main
+    return load("/nonexistent/config.json")
+  File "/tmp/cond-fx/t.py", line 4, in load
+    with open(p) as f:
+FileNotFoundError: [Errno 2] No such file or directory: '/nonexistent/config.json'

@@ -1,0 +1,11 @@
+warning: writing `&Vec` instead of `&[_]` involves a new object where a slice will do
+ --> src/lib.rs:1:13
+warning: match can be simplified with `.unwrap_or_default()`
+ --> src/lib.rs:2:35
+warning: writing `&String` instead of `&str` involves a new object where a slice will do
+ --> src/lib.rs:3:13
+warning: length comparison to zero
+ --> src/lib.rs:3:32
+warning: this if-then-else expression returns a bool literal
+ --> src/lib.rs:4:28
+warning: `lints` (lib) generated 5 warnings (run `cargo clippy --fix --lib -p lints -- ` to apply 3 suggestions)

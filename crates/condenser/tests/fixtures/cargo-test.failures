@@ -1,0 +1,14 @@
+test tests::adds_wrong ... FAILED
+test tests::parses_word ... FAILED
+---- tests::adds_wrong stdout ----
+thread 'tests::adds_wrong' (29672025) panicked at src/lib.rs:10:31:
+assertion `left == right` failed: two and two
+  left: 4
+ right: 5
+---- tests::parses_word stdout ----
+thread 'tests::parses_word' (29672028) panicked at src/lib.rs:2:49:
+called `Result::unwrap()` on an `Err` value: ParseIntError { kind: InvalidDigit }
+    tests::adds_wrong
+    tests::parses_word
+test result: FAILED. 44 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: test failed, to rerun pass `--lib`

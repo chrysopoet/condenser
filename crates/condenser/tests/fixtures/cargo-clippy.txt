@@ -1,0 +1,57 @@
+    Checking lints v0.1.0 (/private/tmp/cond-fx/lints)
+warning: writing `&Vec` instead of `&[_]` involves a new object where a slice will do
+ --> src/lib.rs:1:13
+  |
+1 | pub fn a(v: &Vec<u32>) -> usize { v.len() }
+  |             ^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#ptr_arg
+  = note: `#[warn(clippy::ptr_arg)]` on by default
+help: change this to
+  |
+1 - pub fn a(v: &Vec<u32>) -> usize { v.len() }
+1 + pub fn a(v: &[u32]) -> usize { v.len() }
+  |
+
+warning: match can be simplified with `.unwrap_or_default()`
+ --> src/lib.rs:2:35
+  |
+2 | pub fn b(x: Option<u32>) -> u32 { match x { Some(v) => v, None => 0 } }
+  |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `x.unwrap_or_default()`
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_unwrap_or_default
+  = note: `#[warn(clippy::manual_unwrap_or_default)]` on by default
+
+warning: writing `&String` instead of `&str` involves a new object where a slice will do
+ --> src/lib.rs:3:13
+  |
+3 | pub fn c(s: &String) -> bool { s.len() == 0 }
+  |             ^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#ptr_arg
+help: change this to
+  |
+3 - pub fn c(s: &String) -> bool { s.len() == 0 }
+3 + pub fn c(s: &str) -> bool { s.len() == 0 }
+  |
+
+warning: length comparison to zero
+ --> src/lib.rs:3:32
+  |
+3 | pub fn c(s: &String) -> bool { s.len() == 0 }
+  |                                ^^^^^^^^^^^^ help: using `is_empty` is clearer and more explicit: `s.is_empty()`
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#len_zero
+  = note: `#[warn(clippy::len_zero)]` on by default
+
+warning: this if-then-else expression returns a bool literal
+ --> src/lib.rs:4:28
+  |
+4 | pub fn d(x: u32) -> bool { if x == 1 { true } else { false } }
+  |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: you can reduce it to: `x == 1`
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_bool
+  = note: `#[warn(clippy::needless_bool)]` on by default
+
+warning: `lints` (lib) generated 5 warnings (run `cargo clippy --fix --lib -p lints -- ` to apply 3 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.15s
