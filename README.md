@@ -2,7 +2,9 @@
 
 Pipe filter. Cuts a command's output to what a reader with little room needs, such as an AI model: drops known noise, keeps every failure, and fits the rest in a budget.
 
-Part of the [chrysopoet](https://github.com/chrysopoet) family. Stage: incubating.
+Part of the [chrysopoet](https://github.com/chrysopoet) family.
+
+Stage: incubating.
 
 ## Why condenser
 

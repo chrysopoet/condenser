@@ -168,3 +168,27 @@ fn crlf_line_ends_become_lf() {
     let condensed = condense("a\r\nb\r\n", &Options::new(Format::Plain));
     assert_eq!(condensed.text, "a\nb\n");
 }
+
+#[test]
+fn cargo_test_quiet_drops_progress_dots_and_keeps_the_failure() {
+    // Real `cargo test -q` output with 31 tests, one of them broken.
+    let output = "\nrunning 31 tests\n................ 16/31\n...............\ntests::broken --- FAILED\n\nfailures:\n\n---- tests::broken stdout ----\nthread 'tests::broken' panicked at src/lib.rs:9:5:\nassertion failed\n\nfailures:\n    tests::broken\n\ntest result: FAILED. 30 passed; 1 failed; 0 ignored\n";
+    let condensed = condense(output, &Options::new(Format::CargoTest));
+    let kept: Vec<&str> = condensed.text.lines().collect();
+    assert!(kept.contains(&"tests::broken --- FAILED"));
+    assert!(kept.contains(&"thread 'tests::broken' panicked at src/lib.rs:9:5:"));
+    assert!(!kept.iter().any(|line| line.contains("....")), "{kept:?}");
+    assert!(
+        !kept.iter().any(|line| line.starts_with("running ")),
+        "{kept:?}"
+    );
+}
+
+#[test]
+fn a_line_with_a_letter_among_dots_is_kept() {
+    let output = "..F..\n.... 4/5\n.x.. 4/5\n..... 5/x\n...\n";
+    let condensed = condense(output, &Options::new(Format::CargoTest));
+    let kept: Vec<&str> = condensed.text.lines().skip(1).collect();
+    assert_eq!(kept, ["..F..", ".x.. 4/5", "..... 5/x"]);
+    assert_eq!(condensed.dropped_by_rules, 2);
+}
