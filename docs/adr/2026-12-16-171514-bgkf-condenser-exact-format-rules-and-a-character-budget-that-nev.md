@@ -25,8 +25,8 @@ The format comes from the command line (`detect`), from its last pipeline stage,
 
 | Format | Rules |
 |---|---|
-| `cargo` | drop cargo's indented status lines, the hint `For more information about this error, try `rustc --explain EXXXX`.` (the code is one E and digits), the lint link `= help: for further information visit https://rust-lang.github.io/...`, and repeated blank lines |
-| `cargo-test` | as `cargo`, and drop tests that passed or were ignored, `running N tests`, the summary of a binary with no tests, the progress lines of `cargo test -q` made only of dots (optionally ending in a count such as `16/31`; a line with any other character is kept), and the note `run with `RUST_BACKTRACE=1` ...` after a panic |
+| `cargo` | drop cargo's indented status lines (`Compiling`, `Finished`, `Downloaded`, and the other status words); a target's warning count `warning: `x` (lib) generated N warnings`, with its optional `(run `cargo fix` ...)` or `(N duplicates)` note; `warning: build failed, waiting for other jobs to finish...`; the hints `For more information about this error, try `rustc --explain EXXXX`.` (also `about an error`), `Some errors have detailed explanations: EXXXX, EYYYY.` (each code is one E and digits), and the lint link `= help: for further information visit https://rust-lang.github.io/...`; and repeated blank lines. A count of errors and the `error: could not compile` line are kept |
+| `cargo-test` | as `cargo`, and drop tests that passed or were ignored, `running N tests`, the summary of a binary that passed (`test result: ok. ...`), the summary of a binary with no tests, the progress lines of `cargo test -q` made only of dots (optionally ending in a count such as `16/31`; a line with any other character is kept), nextest's `Starting N tests` and `PASS` lines, and the note `run with `RUST_BACKTRACE=1` ...` after a panic; a `test result: FAILED` line is kept |
 | `grep` | write a file name once above two or more of its matches in a row; drops nothing |
 | `exact` | none, and no budget: `sed -n`, `head`, `tail`, `cat` print what the reader chose |
 | `plain` | none; only the budget |

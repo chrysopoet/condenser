@@ -11,7 +11,7 @@ pub(crate) struct Line {
 }
 
 /// The status words cargo prints, right-aligned, before its messages.
-const CARGO_STATUS: [&str; 24] = [
+const CARGO_STATUS: [&str; 25] = [
     "Adding",
     "Blocking",
     "Building",
@@ -32,6 +32,7 @@ const CARGO_STATUS: [&str; 24] = [
     "Removed",
     "Replacing",
     "Running",
+    "Starting",
     "Unpacking",
     "Updated",
     "Updating",
@@ -45,12 +46,9 @@ pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
         origin,
     });
     match format {
-        Format::Cargo => drop_lines(lines, |line| is_cargo_status(line) || is_rust_hint(line)),
+        Format::Cargo => drop_lines(lines, is_cargo_noise),
         Format::CargoTest => drop_lines(lines, |line| {
-            is_cargo_status(line)
-                || is_rust_hint(line)
-                || is_backtrace_hint(line)
-                || is_test_noise(line)
+            is_cargo_noise(line) || is_backtrace_hint(line) || is_test_noise(line)
         }),
         Format::Grep => (group_by_file(lines.collect()), 0),
         Format::Exact | Format::Plain => (lines.collect(), 0),
@@ -90,23 +88,86 @@ fn is_cargo_status(line: &str) -> bool {
     })
 }
 
+/// A line cargo prints around a build that carries no decision of its own: a status line, a
+/// count of warnings, the wait for a lock, and a hint that only points elsewhere.
+fn is_cargo_noise(line: &str) -> bool {
+    is_cargo_status(line)
+        || is_cargo_warning_count(line)
+        || line.trim() == "warning: build failed, waiting for other jobs to finish..."
+        || is_rust_hint(line)
+}
+
+/// The count cargo prints after a target's warnings: `warning: `app` (bin "app") generated 2
+/// warnings`, with an optional note of fixes or duplicates. An error count stays: it is the
+/// build's verdict, and `error: could not compile` already names the target.
+fn is_cargo_warning_count(line: &str) -> bool {
+    let Some(rest) = line.strip_prefix("warning: `") else {
+        return false;
+    };
+    let Some((_, rest)) = rest.split_once("` (") else {
+        return false;
+    };
+    let Some((_, rest)) = rest.split_once(") generated ") else {
+        return false;
+    };
+    let count_end = rest
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(rest.len());
+    let (count, tail) = rest.split_at(count_end);
+    let Some(tail) = tail.strip_prefix(" warning") else {
+        return false;
+    };
+    if count.is_empty() {
+        return false;
+    }
+    let tail = tail.strip_prefix('s').unwrap_or(tail);
+    let Some(note) = tail
+        .strip_prefix(" (")
+        .and_then(|note| note.strip_suffix(')'))
+    else {
+        return tail.is_empty();
+    };
+    let fixes = note.starts_with("run `cargo ")
+        && (note.ends_with(" suggestion") || note.ends_with(" suggestions"));
+    let duplicates = note
+        .strip_suffix(" duplicates")
+        .or_else(|| note.strip_suffix(" duplicate"))
+        .is_some_and(is_number);
+    fixes || duplicates
+}
+
 /// A line the compiler or a lint adds after an error or a warning, and that only points elsewhere:
-/// `For more information about this error, try `rustc --explain E0277`.` and the link to a lint's
-/// documentation, `= help: for further information visit https://rust-lang.github.io/...`.
+/// `For more information about this error, try `rustc --explain E0277`.`, the same for several
+/// codes (`For more information about an error, try ...`), the list `Some errors have detailed
+/// explanations: E0277, E0308.`, and the link to a lint's documentation,
+/// `= help: for further information visit https://rust-lang.github.io/...`.
 fn is_rust_hint(line: &str) -> bool {
     let line = line.trim();
-    if let Some(rest) =
-        line.strip_prefix("For more information about this error, try `rustc --explain ")
-    {
-        let Some(code) = rest.strip_suffix("`.") else {
-            return false;
-        };
-        return code.len() > 1
-            && code.starts_with('E')
-            && code[1..].chars().all(|c| c.is_ascii_digit());
+    if let Some(codes) = line.strip_prefix("Some errors have detailed explanations: ") {
+        return codes
+            .strip_suffix('.')
+            .is_some_and(|list| list.split(", ").all(is_error_code));
+    }
+    if let Some(rest) = line.strip_prefix("For more information about ") {
+        let code = rest
+            .strip_prefix("this error, try `rustc --explain ")
+            .or_else(|| rest.strip_prefix("an error, try `rustc --explain "));
+        return code
+            .and_then(|code| code.strip_suffix("`."))
+            .is_some_and(is_error_code);
     }
     line.strip_prefix("= help: for further information visit https://rust-lang.github.io/")
         .is_some()
+}
+
+/// A rustc error code: `E` and digits, such as `E0277`.
+fn is_error_code(code: &str) -> bool {
+    code.len() > 1 && code.starts_with('E') && code[1..].chars().all(|c| c.is_ascii_digit())
+}
+
+/// A non-empty run of ASCII digits.
+fn is_number(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(|c| c.is_ascii_digit())
 }
 
 /// The note a panicking test prints about the backtrace variable, after its message.
@@ -119,7 +180,8 @@ fn is_backtrace_hint(line: &str) -> bool {
 fn is_test_noise(line: &str) -> bool {
     let line = line.trim_end();
     if line.starts_with("test result: ") {
-        return line.starts_with("test result: ok. 0 passed; 0 failed;");
+        // A binary that passed has nothing to say beyond its count; a failure says FAILED.
+        return line.starts_with("test result: ok. ");
     }
     if let Some(rest) = line.strip_prefix("test ") {
         return rest.ends_with(" ... ok")

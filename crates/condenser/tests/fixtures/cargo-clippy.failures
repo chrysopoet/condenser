@@ -8,4 +8,3 @@ warning: length comparison to zero
  --> src/lib.rs:3:32
 warning: this if-then-else expression returns a bool literal
  --> src/lib.rs:4:28
-warning: `lints` (lib) generated 5 warnings (run `cargo clippy --fix --lib -p lints -- ` to apply 3 suggestions)

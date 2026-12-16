@@ -7,11 +7,12 @@ use std::path::Path;
 use condenser::{condense, detect, Options};
 
 /// Each fixture and the command line that printed it.
-const FIXTURES: [(&str, &str); 8] = [
+const FIXTURES: [(&str, &str); 9] = [
     ("cargo-test", "cargo test"),
     ("cargo-error", "cargo build"),
     ("cargo-panic", "cargo test"),
     ("cargo-build", "cargo build"),
+    ("cargo-warn", "cargo build"),
     ("cargo-clippy", "cargo clippy"),
     ("python", "python3 t.py"),
     ("git", "git checkout nosuch"),
@@ -89,4 +90,16 @@ fn grouped_search_results_give_back_every_line() {
         }
     }
     assert_eq!(rebuilt, output.lines().collect::<Vec<_>>());
+}
+
+#[test]
+fn a_real_build_loses_its_warning_count_and_keeps_its_warnings() {
+    let output = read("cargo-warn.txt");
+    let condensed = condense(&output, &Options::new(detect("cargo build")));
+    assert!(!condensed.text.contains("generated 2 warnings"));
+    assert!(!condensed.text.contains("Compiling"));
+    assert_eq!(
+        condensed.text.matches("warning: unused variable").count(),
+        2
+    );
 }

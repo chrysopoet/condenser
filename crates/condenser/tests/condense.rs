@@ -43,7 +43,7 @@ fn cargo_drops_its_status_lines_and_says_so() {
     let condensed = condense(output, &Options::new(Format::Cargo));
     assert_eq!(
         condensed.text,
-        "[condenser: 3 lines dropped: cargo's status and hint lines and blank lines]\nwarning: unused variable: `x`\n --> src/lib.rs:1:5\n"
+        "[condenser: 3 lines dropped: cargo's status, count and hint lines and blank lines]\nwarning: unused variable: `x`\n --> src/lib.rs:1:5\n"
     );
     assert_eq!(condensed.dropped_by_rules, 3);
 }
@@ -199,7 +199,7 @@ fn cargo_drops_the_hint_lines_after_an_error_and_a_lint() {
     let condensed = condense(output, &Options::new(Format::Cargo));
     assert_eq!(
         condensed.text,
-        "[condenser: 2 lines dropped: cargo's status and hint lines and blank lines]\nwarning: useless use of `vec!`\nerror[E0277]: cannot add `&str` to `u32`\n"
+        "[condenser: 2 lines dropped: cargo's status, count and hint lines and blank lines]\nwarning: useless use of `vec!`\nerror[E0277]: cannot add `&str` to `u32`\n"
     );
     assert_eq!(condensed.dropped_by_rules, 2);
 }
@@ -217,6 +217,33 @@ fn cargo_test_drops_the_backtrace_note_after_a_panic() {
     let condensed = condense(output, &Options::new(Format::CargoTest));
     assert_eq!(
         condensed.text,
-        "[condenser: 1 line dropped: cargo's status and hint lines, tests that passed or were ignored, blank lines]\nthread 'a' panicked at src/lib.rs:1:1:\nboom\n"
+        "[condenser: 1 line dropped: cargo's status, count and hint lines, passing tests and their summaries, ignored tests, blank lines]\nthread 'a' panicked at src/lib.rs:1:1:\nboom\n"
+    );
+}
+
+#[test]
+fn cargo_drops_the_warning_counts_the_wait_and_the_explanation_lists() {
+    let output = "warning: unused variable: `b`\n --> src/lib.rs:7:9\nwarning: `more` (lib) generated 2 warnings (run `cargo fix --lib -p more` to apply 2 suggestions)\nwarning: `more` (lib test) generated 2 warnings (2 duplicates)\nwarning: build failed, waiting for other jobs to finish...\nSome errors have detailed explanations: E0277, E0308.\nFor more information about an error, try `rustc --explain E0308`.\nwarning: `more` (lib) generated lots of warnings\nerror: could not compile `more` (lib) due to 1 previous error; 2 warnings emitted\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 5 lines dropped: cargo's status, count and hint lines and blank lines]\nwarning: unused variable: `b`\n --> src/lib.rs:7:9\nwarning: `more` (lib) generated lots of warnings\nerror: could not compile `more` (lib) due to 1 previous error; 2 warnings emitted\n"
+    );
+}
+
+#[test]
+fn a_list_of_explanations_with_a_code_that_is_not_one_is_kept() {
+    let output = "Some errors have detailed explanations: E0277, nope.\nSome errors have detailed explanations: E0277\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(condensed.text, output);
+}
+
+#[test]
+fn cargo_test_drops_passing_summaries_and_the_nextest_start_but_keeps_a_failure() {
+    let output = "    Starting 3 tests across 1 binary\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n";
+    let condensed = condense(output, &Options::new(Format::CargoTest));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 2 lines dropped: cargo's status, count and hint lines, passing tests and their summaries, ignored tests, blank lines]\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
     );
 }
