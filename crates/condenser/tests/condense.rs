@@ -318,3 +318,39 @@ fn exact_output_keeps_its_colour_codes() {
     let condensed = condense(output, &Options::new(Format::Exact));
     assert_eq!(condensed.text, output);
 }
+
+fn plain(output: &str) -> String {
+    condense(output, &Options::new(Format::Plain)).text
+}
+
+#[test]
+fn a_short_escape_is_removed_whole() {
+    assert_eq!(plain("a\u{1b}7b\u{1b}cc\n"), "abc\n");
+    assert_eq!(plain("a\u{1b}(Bb\u{1b}%Gc\n"), "abc\n");
+}
+
+#[test]
+fn a_control_string_ends_at_a_bell_or_a_string_terminator() {
+    assert_eq!(plain("a\u{1b}Pq1\u{1b}\\b\n"), "ab\n");
+    assert_eq!(plain("a\u{1b}_x\u{7}b\n"), "ab\n");
+    assert_eq!(plain("a\u{1b}]0;title\u{1b}\\b\n"), "ab\n");
+}
+
+#[test]
+fn cancel_and_substitute_abandon_a_control_string() {
+    assert_eq!(plain("a\u{1b}]0;ti\u{18}b\n"), "a\u{18}b\n");
+    assert_eq!(plain("a\u{1b}]0;ti\u{1a}b\n"), "a\u{1a}b\n");
+}
+
+#[test]
+fn cancel_and_substitute_abandon_a_control_sequence() {
+    assert_eq!(plain("a\u{1b}[3\u{18}b\n"), "a\u{18}b\n");
+    assert_eq!(plain("a\u{1b}[3\u{1a}b\n"), "a\u{1a}b\n");
+}
+
+#[test]
+fn a_parameter_after_an_intermediate_ends_a_control_sequence() {
+    // `ESC [ space 1 m`: the intermediate comes before the parameter, so the sequence ends at
+    // the `1`, which is kept.
+    assert_eq!(plain("a\u{1b}[ 1mb\n"), "a1mb\n");
+}

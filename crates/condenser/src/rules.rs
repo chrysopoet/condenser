@@ -83,10 +83,11 @@ fn general(lines: impl Iterator<Item = Line>) -> (Vec<Line>, usize) {
     (kept, dropped)
 }
 
-/// The text with its terminal escape sequences removed: a control sequence (`ESC [` parameters,
-/// intermediates and one final byte) and an operating system command (`ESC ]` up to a bell or
-/// `ESC \`). A bare escape byte is removed; any other character is kept, and a sequence cut off
-/// by the end of the text keeps what came before it.
+/// The text with its terminal escape sequences removed (ECMA-48): a control sequence (`ESC [`
+/// parameters, intermediates and one final byte), a command or control string (`ESC ]` and the
+/// like, up to a bell or `ESC \`) and a short escape (`ESC 7`, `ESC ( B`). A bare escape byte is
+/// removed; any other character is kept, and a sequence cut off by the end of the text keeps what
+/// came before it.
 pub(crate) fn strip_escape_codes(text: &str) -> String {
     if !text.contains('\u{1b}') {
         return text.to_string();
@@ -101,17 +102,24 @@ pub(crate) fn strip_escape_codes(text: &str) -> String {
         match chars.peek() {
             Some('[') => {
                 chars.next();
-                // Parameter and intermediate bytes (0x20 to 0x3f), then one final byte (0x40 to
-                // 0x7e). Any other character ends the sequence early, and is kept.
+                // Parameter bytes (0x30 to 0x3f), intermediate bytes (0x20 to 0x2f), then one
+                // final byte (0x40 to 0x7e), in that order. Any other character ends the
+                // sequence early, and is kept.
                 while chars
-                    .next_if(|next| ('\u{20}'..='\u{3f}').contains(next))
+                    .next_if(|next| ('\u{30}'..='\u{3f}').contains(next))
+                    .is_some()
+                {}
+                while chars
+                    .next_if(|next| ('\u{20}'..='\u{2f}').contains(next))
                     .is_some()
                 {}
                 chars.next_if(|next| ('\u{40}'..='\u{7e}').contains(next));
             }
-            Some(']') => {
+            // A command or control string: OSC, DCS, SOS, PM, APC.
+            Some(']' | 'P' | 'X' | '^' | '_') => {
                 chars.next();
-                while let Some(next) = chars.next() {
+                // It ends at a bell or `ESC \`. CAN and SUB cancel it, and are kept.
+                while let Some(next) = chars.next_if(|next| !matches!(next, '\u{18}' | '\u{1a}')) {
                     if next == '\u{7}' {
                         break;
                     }
@@ -120,6 +128,18 @@ pub(crate) fn strip_escape_codes(text: &str) -> String {
                         break;
                     }
                 }
+            }
+            Some('\u{20}'..='\u{2f}') => {
+                // Intermediate bytes, then one final byte (0x30 to 0x7e): `ESC ( B`.
+                while chars
+                    .next_if(|next| ('\u{20}'..='\u{2f}').contains(next))
+                    .is_some()
+                {}
+                chars.next_if(|next| ('\u{30}'..='\u{7e}').contains(next));
+            }
+            Some('\u{30}'..='\u{7e}') => {
+                // One final byte: `ESC 7`, `ESC c`.
+                chars.next();
             }
             _ => {}
         }
