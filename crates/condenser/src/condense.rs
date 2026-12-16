@@ -98,8 +98,10 @@ pub fn condense(output: &str, options: &Options) -> Condensed {
 /// The first line of an output whose rules dropped lines: how many, and of what kind.
 fn rules_note(format: Format, dropped: usize) -> String {
     let what = match format {
-        Format::CargoTest => "cargo's status lines, tests that passed or were ignored, blank lines",
-        _ => "cargo's status lines and blank lines",
+        Format::CargoTest => {
+            "cargo's status and hint lines, tests that passed or were ignored, blank lines"
+        }
+        _ => "cargo's status and hint lines and blank lines",
     };
     let lines = if dropped == 1 { "line" } else { "lines" };
     format!("[condenser: {dropped} {lines} dropped: {what}]")

@@ -7,8 +7,10 @@ use std::path::Path;
 use condenser::{condense, detect, Options};
 
 /// Each fixture and the command line that printed it.
-const FIXTURES: [(&str, &str); 6] = [
+const FIXTURES: [(&str, &str); 8] = [
     ("cargo-test", "cargo test"),
+    ("cargo-error", "cargo build"),
+    ("cargo-panic", "cargo test"),
     ("cargo-build", "cargo build"),
     ("cargo-clippy", "cargo clippy"),
     ("python", "python3 t.py"),

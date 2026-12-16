@@ -43,7 +43,7 @@ fn cargo_drops_its_status_lines_and_says_so() {
     let condensed = condense(output, &Options::new(Format::Cargo));
     assert_eq!(
         condensed.text,
-        "[condenser: 3 lines dropped: cargo's status lines and blank lines]\nwarning: unused variable: `x`\n --> src/lib.rs:1:5\n"
+        "[condenser: 3 lines dropped: cargo's status and hint lines and blank lines]\nwarning: unused variable: `x`\n --> src/lib.rs:1:5\n"
     );
     assert_eq!(condensed.dropped_by_rules, 3);
 }
@@ -191,4 +191,32 @@ fn a_line_with_a_letter_among_dots_is_kept() {
     let kept: Vec<&str> = condensed.text.lines().skip(1).collect();
     assert_eq!(kept, ["..F..", ".x.. 4/5", "..... 5/x"]);
     assert_eq!(condensed.dropped_by_rules, 2);
+}
+
+#[test]
+fn cargo_drops_the_hint_lines_after_an_error_and_a_lint() {
+    let output = "warning: useless use of `vec!`\n  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#useless_vec\nerror[E0277]: cannot add `&str` to `u32`\nFor more information about this error, try `rustc --explain E0277`.\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 2 lines dropped: cargo's status and hint lines and blank lines]\nwarning: useless use of `vec!`\nerror[E0277]: cannot add `&str` to `u32`\n"
+    );
+    assert_eq!(condensed.dropped_by_rules, 2);
+}
+
+#[test]
+fn a_hint_look_alike_is_kept() {
+    let output = "For more information about this error, try `rustc --explain` with a code.\n  = help: for further information visit the docs\nFor more information about this error, try `rustc --explain X1`.\n";
+    let condensed = condense(output, &Options::new(Format::Cargo));
+    assert_eq!(condensed.text, output);
+}
+
+#[test]
+fn cargo_test_drops_the_backtrace_note_after_a_panic() {
+    let output = "thread 'a' panicked at src/lib.rs:1:1:\nboom\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n";
+    let condensed = condense(output, &Options::new(Format::CargoTest));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 1 line dropped: cargo's status and hint lines, tests that passed or were ignored, blank lines]\nthread 'a' panicked at src/lib.rs:1:1:\nboom\n"
+    );
 }

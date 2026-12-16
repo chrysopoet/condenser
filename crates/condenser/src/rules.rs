@@ -45,8 +45,13 @@ pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
         origin,
     });
     match format {
-        Format::Cargo => drop_lines(lines, is_cargo_status),
-        Format::CargoTest => drop_lines(lines, |line| is_cargo_status(line) || is_test_noise(line)),
+        Format::Cargo => drop_lines(lines, |line| is_cargo_status(line) || is_rust_hint(line)),
+        Format::CargoTest => drop_lines(lines, |line| {
+            is_cargo_status(line)
+                || is_rust_hint(line)
+                || is_backtrace_hint(line)
+                || is_test_noise(line)
+        }),
         Format::Grep => (group_by_file(lines.collect()), 0),
         Format::Exact | Format::Plain => (lines.collect(), 0),
     }
@@ -83,6 +88,30 @@ fn is_cargo_status(line: &str) -> bool {
             .strip_prefix(word)
             .is_some_and(|rest| rest.starts_with(' ') || rest.is_empty())
     })
+}
+
+/// A line the compiler or a lint adds after an error or a warning, and that only points elsewhere:
+/// `For more information about this error, try `rustc --explain E0277`.` and the link to a lint's
+/// documentation, `= help: for further information visit https://rust-lang.github.io/...`.
+fn is_rust_hint(line: &str) -> bool {
+    let line = line.trim();
+    if let Some(rest) =
+        line.strip_prefix("For more information about this error, try `rustc --explain ")
+    {
+        let Some(code) = rest.strip_suffix("`.") else {
+            return false;
+        };
+        return code.len() > 1
+            && code.starts_with('E')
+            && code[1..].chars().all(|c| c.is_ascii_digit());
+    }
+    line.strip_prefix("= help: for further information visit https://rust-lang.github.io/")
+        .is_some()
+}
+
+/// The note a panicking test prints about the backtrace variable, after its message.
+fn is_backtrace_hint(line: &str) -> bool {
+    line.trim() == "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
 }
 
 /// A line of a test run that carries no decision: a test that passed or was ignored, the count
