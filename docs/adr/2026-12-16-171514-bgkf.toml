@@ -54,3 +54,8 @@ check = "test crates/condenser-consumer/tests/consumer.rs::a_program_condenses_w
 id = "c11"
 text = "Each crate depends only on its allowed crates"
 check = "test crates/condenser-cli/tests/architecture.rs::every_condenser_crate_depends_only_on_its_allowed_crates"
+
+[[claim]]
+id = "c12"
+text = "Among the progress lines of cargo test -q, a line with any character other than a dot, a space or a count is kept"
+check = "test crates/condenser/tests/properties.rs::a_progress_like_line_with_another_character_is_kept"

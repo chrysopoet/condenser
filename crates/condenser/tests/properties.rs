@@ -62,3 +62,16 @@ proptest! {
         }
     }
 }
+
+proptest! {
+    #[test]
+    fn a_progress_like_line_with_another_character_is_kept(
+        before in "[.]{0,10}",
+        mark in "[A-Za-z0-9:_]",
+        after in "[.]{0,10}",
+    ) {
+        let line = format!("{before}{mark}{after}");
+        let condensed = condense(&format!("{line}\n"), &Options::new(Format::CargoTest));
+        prop_assert_eq!(condensed.text, format!("{line}\n"));
+    }
+}

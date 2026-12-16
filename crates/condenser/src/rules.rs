@@ -104,7 +104,30 @@ fn is_test_noise(line: &str) -> bool {
         return count.is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
     }
     // nextest: `        PASS [   0.004s] app parse::reads_a_line`.
-    line.trim_start().starts_with("PASS [")
+    if line.trim_start().starts_with("PASS [") {
+        return true;
+    }
+    is_progress_dots(line)
+}
+
+/// A progress line of `cargo test -q`: one dot per passing test, optionally followed by a count
+/// such as ` 16/31`. A failure prints its own letter, so any other character keeps the line.
+fn is_progress_dots(line: &str) -> bool {
+    let line = line.trim();
+    let dots = line.split_once(' ').map_or(line, |(dots, count)| {
+        let is_count = count.split_once('/').is_some_and(|(done, total)| {
+            !done.is_empty()
+                && !total.is_empty()
+                && done.chars().all(|c| c.is_ascii_digit())
+                && total.chars().all(|c| c.is_ascii_digit())
+        });
+        if is_count {
+            dots
+        } else {
+            ""
+        }
+    });
+    !dots.is_empty() && dots.chars().all(|c| c == '.')
 }
 
 /// The file name and the rest of a search result line `path:12:text`.

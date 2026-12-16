@@ -26,7 +26,7 @@ The format comes from the command line (`detect`), from its last pipeline stage,
 | Format | Rules |
 |---|---|
 | `cargo` | drop cargo's indented status lines and repeated blank lines |
-| `cargo-test` | as `cargo`, and drop tests that passed or were ignored, `running N tests` and the summary of a binary with no tests |
+| `cargo-test` | as `cargo`, and drop tests that passed or were ignored, `running N tests`, the summary of a binary with no tests, and the progress lines of `cargo test -q` made only of dots (optionally ending in a count such as `16/31`); a line with any other character is kept |
 | `grep` | write a file name once above two or more of its matches in a row; drops nothing |
 | `exact` | none, and no budget: `sed -n`, `head`, `tail`, `cat` print what the reader chose |
 | `plain` | none; only the budget |
