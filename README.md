@@ -44,6 +44,6 @@ For a known command, name it so its rules apply: `go test ./... 2>&1 | condenser
 
 - **Commands and formats:** `condenser --help` lists the commands, and `condenser schema` prints the input, every format, every `--json` output and every error code. `cargo doc --open` documents the library.
 - **Decisions:** the design is in [`docs/adr/`](docs/adr/).
-- **Crates:** each has its own README in [`crates/`](crates/): [core](crates/condenser/README.md), [command](crates/condenser-cli/README.md), [consumer test](crates/condenser-consumer/README.md).
+- **Crates:** each has its own README in [`crates/`](crates/): [core](crates/condenser/README.md), [command](crates/condenser-cli/README.md), [consumer test](crates/condenser-consumer/README.md), [testkit](crates/condenser-testkit/README.md).
 
 ## License

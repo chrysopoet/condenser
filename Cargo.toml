@@ -4,6 +4,7 @@ members = [
     "crates/condenser",
     "crates/condenser-consumer",
     "crates/condenser-cli",
+    "crates/condenser-testkit",
 ]
 
 [workspace.package]

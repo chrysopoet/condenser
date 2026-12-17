@@ -15,6 +15,16 @@ The library that condenses a command's output: the format of each command line, 
 | `Options` | The format, the budget in characters (`DEFAULT_BUDGET`, 4000), and where the caller keeps the full output. |
 | `Condensed` | The text, and the lines in, out, dropped by the rules and dropped by the budget. |
 | `is_failure(line)` | Whether a line reports a failure; the budget never drops one. |
+| `Condenser` | The port of the condensing strategy (ADR xwv3): `condense(output, &Options)`. Every tuning value stays inside an implementation. |
+| `Rules` | condenser's strategy, the rules then the budget; `condense` is this. |
+
+## Algorithm ports
+
+| Port | Implementations | Reference implementation | Contract |
+|---|---|---|---|
+| `Condenser` | `Rules` | `Reference`, in [condenser-testkit](../condenser-testkit/README.md) | `condense_contract`, in condenser-testkit |
+
+The ports are listed in [`docs/ports.toml`](../../docs/ports.toml).
 
 ```rust
 use condenser::{condense, detect, Options};
@@ -45,4 +55,4 @@ Output that fits the budget is returned as it is (lines end with `\n`). Otherwis
 
 ## Tests
 
-`tests/fixtures/` holds real output of failing builds, tests and tools, with a hand-labelled `.failures` file each; `tests/fixtures.rs` checks that every labelled line survives a small budget. `tests/properties.rs` checks, for generated output, that nothing panics and no failure line is lost.
+`tests/fixtures/` holds real output of failing builds, tests and tools, with a hand-labelled `.failures` file each; `tests/fixtures.rs` checks that every labelled line survives a small budget. `tests/properties.rs` checks, for generated output, that nothing panics and no failure line is lost, through the parts of the port's contract; `tests/contract.rs` runs the whole contract on `Rules`.
