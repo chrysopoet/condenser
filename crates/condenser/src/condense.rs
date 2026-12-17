@@ -101,8 +101,14 @@ fn rules_note(format: Format, dropped: usize) -> String {
         Format::CargoTest => {
             "cargo's status, count and hint lines, passing tests and their summaries, ignored tests, blank lines"
         }
+        Format::Cargo => "cargo's status, count and hint lines and blank lines",
+        Format::Go => "go's module download lines and blank lines",
+        Format::GoTest => {
+            "go's module download lines, passing and skipped tests with their output, passing and empty packages, blank lines"
+        }
         Format::Plain => "repeated lines and extra blank lines",
-        _ => "cargo's status, count and hint lines and blank lines",
+        // These formats drop no line, so they have no note.
+        Format::Grep | Format::Exact => "lines",
     };
     let lines = if dropped == 1 { "line" } else { "lines" };
     format!("[condenser: {dropped} {lines} dropped: {what}]")

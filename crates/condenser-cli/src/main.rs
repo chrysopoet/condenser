@@ -56,8 +56,8 @@ enum Command {
     /// then the budget. Input is bytes; bytes that are not UTF-8 are replaced. Form: `condenser
     /// schema`.
     Filter {
-        /// The format whose rules apply: cargo, cargo-test, grep, exact (never cut) or plain (only
-        /// the budget). Default: detected from --command, else plain.
+        /// The format whose rules apply: cargo, cargo-test, go, go-test, grep, exact (never cut) or
+        /// plain (only the budget). Default: detected from --command, else plain.
         #[arg(long, value_name = "NAME")]
         format: Option<String>,
         /// The command line that printed the input, as it was typed, to detect the format. The last

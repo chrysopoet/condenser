@@ -7,7 +7,12 @@ use std::path::Path;
 use condenser::{condense, detect, Options};
 
 /// Each fixture and the command line that printed it.
-const FIXTURES: [(&str, &str); 9] = [
+const FIXTURES: [(&str, &str); 14] = [
+    ("go-test", "go test ./..."),
+    ("go-test-v", "go test -v ./..."),
+    ("go-build", "go build ./..."),
+    ("go-download", "go build ./..."),
+    ("go-race", "go test -race ./f"),
     ("cargo-test", "cargo test"),
     ("cargo-error", "cargo build"),
     ("cargo-panic", "cargo test"),
@@ -67,6 +72,46 @@ fn the_rules_cut_a_failing_test_run_to_its_failures() {
         output.len()
     );
     assert!(!condensed.text.contains("... ok"));
+}
+
+#[test]
+fn the_rules_cut_a_failing_go_test_run_to_its_failures() {
+    for (name, command) in [
+        ("go-test", "go test ./..."),
+        ("go-test-v", "go test -v ./..."),
+    ] {
+        let output = read(&format!("{name}.txt"));
+        let condensed = condense(&output, &Options::new(detect(command)));
+        assert_eq!(condensed.dropped_by_budget, 0, "{name}");
+        for gone in [
+            "--- PASS",
+            "--- SKIP",
+            "ok  \t",
+            "[no test files]",
+            "checking small",
+            "needs a database",
+        ] {
+            assert!(!condensed.text.contains(gone), "{name} kept {gone:?}");
+        }
+        let failing = output.lines().filter(|line| line.contains("--- FAIL"));
+        for line in failing {
+            assert!(
+                condensed.text.lines().any(|kept| kept == line),
+                "{name} lost {line:?}"
+            );
+        }
+    }
+    // Under -v, 28 of the 57 lines belong to tests that passed or were skipped, to the empty
+    // headers of tests whose subtests print, and to packages that passed or have no tests. What
+    // stays is the failing tests and the panic with its stack.
+    let verbose = read("go-test-v.txt");
+    let condensed = condense(&verbose, &Options::new(detect("go test -v ./...")));
+    assert_eq!(
+        (condensed.lines_in, condensed.dropped_by_rules),
+        (57, 28),
+        "{}",
+        condensed.text
+    );
 }
 
 #[test]

@@ -1,0 +1,10 @@
+=== RUN   TestPriceTable/half
+    b_test.go:16: Price(150) = 1, want 2
+    --- FAIL: TestPriceTable/half (0.00s)
+    b_test.go:8: Price(250) = 2, want 3
+--- FAIL: TestPrice (0.00s)
+FAIL	example.com/shop/b	0.092s
+--- FAIL: TestGetOut (0.00s)
+panic: runtime error: index out of range [3] with length 0 [recovered, repanicked]
+	/tmp/gofix.WpH2/d/d_test.go:12 +0x20
+FAIL	example.com/shop/d	0.099s

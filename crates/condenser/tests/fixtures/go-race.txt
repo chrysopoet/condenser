@@ -1,0 +1,41 @@
+==================
+WARNING: DATA RACE
+Read at 0x00c000194178 by goroutine 7:
+  example.com/shop/f.TestRace.func1()
+      /tmp/gofix.WpH2/f/race_test.go:8 +0x30
+
+Previous write at 0x00c000194178 by goroutine 6:
+  example.com/shop/f.TestRace()
+      /tmp/gofix.WpH2/f/race_test.go:9 +0xfc
+  testing.tRunner()
+      /opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2195 +0x164
+  testing.(*T).Run.gowrap1()
+      /opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2260 +0x34
+
+Goroutine 7 (running) created at:
+  example.com/shop/f.TestRace()
+      /tmp/gofix.WpH2/f/race_test.go:8 +0xe4
+  testing.tRunner()
+      /opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2195 +0x164
+  testing.(*T).Run.gowrap1()
+      /opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2260 +0x34
+
+Goroutine 6 (running) created at:
+  testing.(*T).Run()
+      /opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2260 +0x7bc
+  testing.runTests.func1()
+      /opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2744 +0x74
+  testing.tRunner()
+      /opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2195 +0x164
+  testing.runTests()
+      /opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2742 +0x7a0
+  testing.(*M).Run()
+      /opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2602 +0xb38
+  main.main()
+      _testmain.go:46 +0x100
+==================
+--- FAIL: TestRace (0.00s)
+    testing.go:1867: race detected during execution of test
+FAIL
+FAIL	example.com/shop/f	0.703s
+FAIL

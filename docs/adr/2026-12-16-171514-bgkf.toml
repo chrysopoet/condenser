@@ -59,3 +59,8 @@ check = "test crates/condenser-cli/tests/architecture.rs::every_condenser_crate_
 id = "c12"
 text = "Among the progress lines of cargo test -q, a line with any character other than a dot, a space or a count is kept"
 check = "test crates/condenser/tests/properties.rs::a_progress_like_line_with_another_character_is_kept"
+
+[[claim]]
+id = "c13"
+text = "The rules cut a real failing go test run, plain and under -v, to its failing tests and packages"
+check = "test crates/condenser/tests/fixtures.rs::the_rules_cut_a_failing_go_test_run_to_its_failures"

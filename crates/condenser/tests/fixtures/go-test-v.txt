@@ -1,0 +1,57 @@
+=== RUN   TestAdd
+--- PASS: TestAdd (0.00s)
+=== RUN   TestAddTable
+=== RUN   TestAddTable/small
+    a_test.go:14: checking small
+=== RUN   TestAddTable/zero
+    a_test.go:14: checking zero
+--- PASS: TestAddTable (0.00s)
+    --- PASS: TestAddTable/small (0.00s)
+    --- PASS: TestAddTable/zero (0.00s)
+=== RUN   TestSlow
+    a_test.go:23: needs a database
+--- SKIP: TestSlow (0.00s)
+PASS
+ok  	example.com/shop/a	0.092s
+=== RUN   TestPrice
+=== PAUSE TestPrice
+=== RUN   TestPriceTable
+=== RUN   TestPriceTable/whole
+=== RUN   TestPriceTable/half
+    b_test.go:16: Price(150) = 1, want 2
+=== RUN   TestPriceTable/none
+--- FAIL: TestPriceTable (0.00s)
+    --- PASS: TestPriceTable/whole (0.00s)
+    --- FAIL: TestPriceTable/half (0.00s)
+    --- PASS: TestPriceTable/none (0.00s)
+=== RUN   TestPriceOK
+--- PASS: TestPriceOK (0.00s)
+=== CONT  TestPrice
+    b_test.go:8: Price(250) = 2, want 3
+--- FAIL: TestPrice (0.00s)
+FAIL
+FAIL	example.com/shop/b	0.092s
+?   	example.com/shop/c	[no test files]
+=== RUN   TestGet
+--- PASS: TestGet (0.00s)
+=== RUN   TestGetOut
+--- FAIL: TestGetOut (0.00s)
+panic: runtime error: index out of range [3] with length 0 [recovered, repanicked]
+
+goroutine 35 [running]:
+testing.tRunner.func1.2({0x102374280, 0x14e0fb2a2030})
+	/opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2125 +0x1a0
+testing.tRunner.func1()
+	/opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2128 +0x2c8
+panic({0x102374280?, 0x14e0fb2a2030?})
+	/opt/homebrew/Cellar/go/1.27.4/libexec/src/runtime/panic.go:859 +0x120
+example.com/shop/d.Get(...)
+	/tmp/gofix.WpH2/d/d.go:3
+example.com/shop/d.TestGetOut(0x14e0fb2dc488?)
+	/tmp/gofix.WpH2/d/d_test.go:12 +0x20
+testing.tRunner(0x14e0fb2dc488, 0x10237f718)
+	/opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2195 +0xc4
+created by testing.(*T).Run in goroutine 1
+	/opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2260 +0x3b8
+FAIL	example.com/shop/d	0.099s
+FAIL

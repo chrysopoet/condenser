@@ -349,6 +349,63 @@ fn cancel_and_substitute_abandon_a_control_sequence() {
 }
 
 #[test]
+fn grep_keeps_a_go_diagnostic_whole() {
+    let output = "a.go:1:2: undefined: x\na.go:3:4: undefined: y\n";
+    let condensed = condense(output, &Options::new(Format::Grep));
+    assert_eq!(condensed.text, output);
+}
+
+#[test]
+fn go_drops_module_downloads_and_keeps_what_was_found() {
+    let output = "go: downloading github.com/google/go-cmp v0.6.0\ngo: finding module for package example.com/m/p\ngo: found example.com/m/p in example.com/m v1.0.0\ngo: downloading is slow today\n# example.com/dl\n./main.go:9:44: undefined: undefinedCall\n";
+    let condensed = condense(output, &Options::new(Format::Go));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 2 lines dropped: go's module download lines and blank lines]\ngo: found example.com/m/p in example.com/m v1.0.0\ngo: downloading is slow today\n# example.com/dl\n./main.go:9:44: undefined: undefinedCall\n"
+    );
+}
+
+#[test]
+fn go_test_drops_passing_and_empty_packages_and_keeps_a_failure() {
+    let output = "ok  \texample.com/a\t0.5s\n?   \texample.com/c\t[no test files]\n\texample.com/d\t\tcoverage: 0.0% of statements\n--- FAIL: TestPrice (0.00s)\n    b_test.go:8: Price(250) = 2, want 3\nFAIL\nFAIL\texample.com/b\t0.5s\nok  \texample.com/e\t(cached)\n";
+    let condensed = condense(output, &Options::new(Format::GoTest));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 4 lines dropped: go's module download lines, passing and skipped tests with their output, passing and empty packages, blank lines]\n--- FAIL: TestPrice (0.00s)\n    b_test.go:8: Price(250) = 2, want 3\nFAIL\nFAIL\texample.com/b\t0.5s\n"
+    );
+}
+
+#[test]
+fn go_test_verbose_drops_the_output_of_passing_tests_only() {
+    let output = "=== RUN   TestA\n    a_test.go:3: setting up\n--- PASS: TestA (0.00s)\n=== RUN   TestB\n=== RUN   TestB/one\n    b_test.go:9: got 1\n--- FAIL: TestB (0.00s)\n    --- FAIL: TestB/one (0.00s)\n=== RUN   TestC\n    c_test.go:2: no database\n--- SKIP: TestC (0.00s)\nFAIL\nFAIL\texample.com/b\t0.1s\n";
+    let condensed = condense(output, &Options::new(Format::GoTest));
+    assert_eq!(
+        condensed.text,
+        "[condenser: 7 lines dropped: go's module download lines, passing and skipped tests with their output, passing and empty packages, blank lines]\n=== RUN   TestB/one\n    b_test.go:9: got 1\n--- FAIL: TestB (0.00s)\n    --- FAIL: TestB/one (0.00s)\nFAIL\nFAIL\texample.com/b\t0.1s\n"
+    );
+}
+
+#[test]
+fn go_test_judges_a_test_by_its_verdict_in_its_own_package() {
+    // TestA passes in package a and fails in package b: only package a's output is dropped.
+    let output = "=== RUN   TestA\n    a_test.go:3: in a\n--- PASS: TestA (0.00s)\nPASS\nok  \texample.com/a\t0.1s\n=== RUN   TestA\n    a_test.go:3: in b\n--- FAIL: TestA (0.00s)\nFAIL\nFAIL\texample.com/b\t0.1s\n";
+    let condensed = condense(output, &Options::new(Format::GoTest));
+    assert!(!condensed.text.contains("in a"));
+    assert!(condensed
+        .text
+        .contains("=== RUN   TestA\n    a_test.go:3: in b\n"));
+}
+
+#[test]
+fn go_test_keeps_the_output_of_a_passing_test_that_holds_a_failure_line() {
+    let output = "=== RUN   TestBuild\npanic: recovered and reported\n--- PASS: TestBuild (0.00s)\nPASS\nok  \texample.com/a\t0.1s\n";
+    let condensed = condense(output, &Options::new(Format::GoTest));
+    assert!(condensed
+        .text
+        .contains("=== RUN   TestBuild\npanic: recovered and reported\n"));
+}
+
+#[test]
 fn a_parameter_after_an_intermediate_ends_a_control_sequence() {
     // `ESC [ space 1 m`: the intermediate comes before the parameter, so the sequence ends at
     // the `1`, which is kept.

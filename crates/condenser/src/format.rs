@@ -8,6 +8,12 @@ pub enum Format {
     /// A Rust test run: `cargo test`, `cargo nextest`. Status lines, passing and ignored tests are
     /// dropped.
     CargoTest,
+    /// A Go build: `go build`, `vet`, `run`, `install`, `generate`, `get`, `mod`. Module download
+    /// lines are dropped.
+    Go,
+    /// A Go test run: `go test`. Module download lines, tests that passed or were skipped (with
+    /// their output under `-v`), passing package summaries and packages with no tests are dropped.
+    GoTest,
     /// Search results as `grep -n` and `rg -n` print them: a file name written on many lines in a
     /// row is written once above them.
     Grep,
@@ -20,9 +26,11 @@ pub enum Format {
 
 impl Format {
     /// Every format, in the order help and the schema list them.
-    pub const ALL: [Format; 5] = [
+    pub const ALL: [Format; 7] = [
         Format::Cargo,
         Format::CargoTest,
+        Format::Go,
+        Format::GoTest,
         Format::Grep,
         Format::Exact,
         Format::Plain,
@@ -33,6 +41,8 @@ impl Format {
         match self {
             Format::Cargo => "cargo",
             Format::CargoTest => "cargo-test",
+            Format::Go => "go",
+            Format::GoTest => "go-test",
             Format::Grep => "grep",
             Format::Exact => "exact",
             Format::Plain => "plain",
@@ -45,6 +55,10 @@ impl Format {
             Format::Cargo => "a Rust build: drops cargo's status, count and hint lines",
             Format::CargoTest => {
                 "a Rust test run: drops cargo's status, count and hint lines and the tests that passed or were ignored"
+            }
+            Format::Go => "a Go build: drops go's module download lines",
+            Format::GoTest => {
+                "a Go test run: drops go's module download lines, the tests that passed or were skipped with their output, and passing package summaries"
             }
             Format::Grep => {
                 "search results (grep -n, rg -n): writes a file name once above its matching lines"
@@ -87,6 +101,25 @@ pub fn detect(command: &str) -> Format {
                 Some(
                     "build" | "b" | "check" | "c" | "clippy" | "run" | "r" | "doc" | "install",
                 ) => Format::Cargo,
+                _ => Format::Plain,
+            }
+        }
+        "go" => {
+            // `go -C dir test`: the flag before the subcommand takes a value.
+            let mut subcommand = None;
+            while let Some(word) = words.next() {
+                if word == "-C" {
+                    words.next();
+                } else if !word.starts_with('-') {
+                    subcommand = Some(word);
+                    break;
+                }
+            }
+            match subcommand {
+                Some("test") => Format::GoTest,
+                Some("build" | "vet" | "run" | "install" | "generate" | "get" | "mod") => {
+                    Format::Go
+                }
                 _ => Format::Plain,
             }
         }
