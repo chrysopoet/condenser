@@ -48,6 +48,14 @@
           "description": "a Rust test run: drops cargo's status, count and hint lines and the tests that passed or were ignored"
         },
         {
+          "const": "go",
+          "description": "a Go build: drops go's module download lines"
+        },
+        {
+          "const": "go-test",
+          "description": "a Go test run: drops go's module download lines, the tests that passed or were skipped with their output, and passing package summaries"
+        },
+        {
           "const": "grep",
           "description": "search results (grep -n, rg -n): writes a file name once above its matching lines"
         },

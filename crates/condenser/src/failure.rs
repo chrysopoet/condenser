@@ -5,7 +5,68 @@
 /// line, nor the lines next to it up to a blank line.
 pub fn is_failure(line: &str) -> bool {
     let trimmed = line.trim_end();
-    diagnostic(trimmed) || test_verdict(trimmed) || traceback(trimmed) || shell(trimmed)
+    diagnostic(trimmed)
+        || go(trimmed)
+        || test_verdict(trimmed)
+        || traceback(trimmed)
+        || shell(trimmed)
+}
+
+/// A Go failure: a compiler, vet or linter diagnostic `path.go:12:3: message` at the start of a
+/// line, a panic (`panic: …`) and the goroutine that panicked (`goroutine 7 [running]:`), a fatal
+/// runtime error (`fatal error: …`), and the race detector's `WARNING: DATA RACE` with each access
+/// it reports (`Previous write at 0x00c000194178 by goroutine 6:`).
+fn go(line: &str) -> bool {
+    if line.starts_with("panic: ")
+        || line.starts_with("fatal error: ")
+        || line == "WARNING: DATA RACE"
+        || race_access(line)
+    {
+        return true;
+    }
+    if let Some(number) = line
+        .strip_prefix("goroutine ")
+        .and_then(|rest| rest.strip_suffix(" [running]:"))
+    {
+        return is_digits(number);
+    }
+    let Some((path, rest)) = line.split_once(".go:") else {
+        return false;
+    };
+    if path.is_empty() || path.starts_with(char::is_whitespace) {
+        return false;
+    }
+    let mut parts = rest.splitn(3, ':');
+    let (Some(row), Some(column), Some(message)) = (parts.next(), parts.next(), parts.next())
+    else {
+        return false;
+    };
+    is_digits(row) && is_digits(column) && message.starts_with(' ')
+}
+
+/// An access in a race report: `Read at 0x… by goroutine 7:`, `Previous write at 0x… by main
+/// goroutine:`.
+fn race_access(line: &str) -> bool {
+    let line = line.strip_prefix("Previous ").unwrap_or(line);
+    let Some(rest) = ["Read at 0x", "Write at 0x", "read at 0x", "write at 0x"]
+        .iter()
+        .find_map(|access| line.strip_prefix(access))
+    else {
+        return false;
+    };
+    let Some((address, by)) = rest.split_once(" by ") else {
+        return false;
+    };
+    let goroutine = by == "main goroutine:"
+        || by
+            .strip_prefix("goroutine ")
+            .and_then(|number| number.strip_suffix(':'))
+            .is_some_and(is_digits);
+    !address.is_empty() && address.chars().all(|c| c.is_ascii_hexdigit()) && goroutine
+}
+
+fn is_digits(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(|c| c.is_ascii_digit())
 }
 
 /// A compiler or tool diagnostic: `error: …`, `error[E0308]: …`, `warning: …`, `fatal: …`.
@@ -47,7 +108,8 @@ fn test_verdict(line: &str) -> bool {
         || starts_with_word(line, "PANIC")
         || starts_with_word(line, "TIMEOUT")
         || line.starts_with("not ok ")
-        || line.starts_with("--- FAIL: ")
+        // go test, also a failing subtest under its parent.
+        || line.trim_start().starts_with("--- FAIL: ")
 }
 
 /// A Python traceback and the exception line that ends it.

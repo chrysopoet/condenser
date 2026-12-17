@@ -1,0 +1,4 @@
+# example.com/shop/e
+e/e.go:5:2: "os" imported and not used
+e/e.go:10:3: undefined: sum
+e/e.go:12:9: cannot use "total" (untyped string constant) as int value in return statement

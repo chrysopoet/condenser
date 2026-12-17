@@ -1,0 +1,7 @@
+WARNING: DATA RACE
+      /tmp/gofix.WpH2/f/race_test.go:8 +0x30
+Previous write at 0x00c000194178 by goroutine 6:
+      /tmp/gofix.WpH2/f/race_test.go:9 +0xfc
+--- FAIL: TestRace (0.00s)
+    testing.go:1867: race detected during execution of test
+FAIL	example.com/shop/f	0.703s

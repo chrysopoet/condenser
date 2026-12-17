@@ -12,6 +12,14 @@ fn line() -> impl Strategy<Value = String> {
         "test [a-z_:]{1,12} \\.\\.\\. (ok|FAILED|ignored)",
         "   (Compiling|Finished|Running) [a-z ]{1,12}",
         "src/[a-c]\\.rs:[0-9]{1,3}:[a-z ]{0,12}",
+        " {0,8}--- (PASS|FAIL|SKIP): Test[A-C] \\(0\\.00s\\)",
+        "=== (RUN|PAUSE|CONT|NAME)   Test[A-C]",
+        "    [a-c]_test\\.go:[0-9]{1,2}: [a-z ]{0,12}",
+        "(ok  |FAIL|\\?   )\texample\\.com/[a-c]\t0\\.1s",
+        "(PASS|FAIL)",
+        "go: downloading example\\.com/[a-c] v1\\.0\\.0",
+        "[a-c]\\.go:[0-9]{1,2}:[0-9]: [a-z ]{1,12}",
+        "panic: [a-z ]{1,12}",
         "\\PC{0,40}",
     ]
 }

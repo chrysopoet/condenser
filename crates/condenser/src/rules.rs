@@ -1,5 +1,6 @@
 //! The rules of each format: the lines they drop, and the file names they write once.
 
+use crate::failure::is_failure;
 use crate::format::Format;
 
 /// A line of the output, with its place in the input (from 0), so a marker can say which input
@@ -57,6 +58,8 @@ pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
         Format::CargoTest => drop_lines(lines, |line| {
             is_cargo_noise(line) || is_backtrace_hint(line) || is_test_noise(line)
         }),
+        Format::Go => drop_lines(lines, is_go_noise),
+        Format::GoTest => go_test(lines.collect()),
         Format::Grep => (group_by_file(lines.collect()), 0),
         Format::Plain => general(lines),
         Format::Exact => (unchanged.collect(), 0),
@@ -153,12 +156,20 @@ fn drop_lines(
     lines: impl Iterator<Item = Line>,
     noise: impl Fn(&str) -> bool,
 ) -> (Vec<Line>, usize) {
+    let lines: Vec<Line> = lines.collect();
+    let marked: Vec<bool> = lines.iter().map(|line| noise(&line.text)).collect();
+    drop_marked(lines, &marked)
+}
+
+/// Drops the lines marked as noise, then the blank lines left in a row, and the blank lines at
+/// the start.
+fn drop_marked(lines: Vec<Line>, marked: &[bool]) -> (Vec<Line>, usize) {
     let mut kept: Vec<Line> = Vec::new();
     let mut dropped = 0;
-    for line in lines {
+    for (line, noise) in lines.into_iter().zip(marked) {
         let blank = line.text.trim().is_empty();
         let after_blank = kept.last().is_none_or(|last| last.text.trim().is_empty());
-        if noise(&line.text) || (blank && after_blank) {
+        if *noise || (blank && after_blank) {
             dropped += 1;
         } else {
             kept.push(line);
@@ -313,8 +324,142 @@ fn is_progress_dots(line: &str) -> bool {
     !dots.is_empty() && dots.chars().all(|c| c == '.')
 }
 
-/// The file name and the rest of a search result line `path:12:text`.
+/// A line the go command prints while it fetches modules: `go: downloading example.com/m v1.2.3`,
+/// the older `go: extracting` with a module and a version, and `go: finding module for package
+/// example.com/m/p`. `go: found ...`, which says what was added, stays.
+fn is_go_noise(line: &str) -> bool {
+    let line = line.trim_end();
+    if let Some(rest) = line
+        .strip_prefix("go: downloading ")
+        .or_else(|| line.strip_prefix("go: extracting "))
+    {
+        let mut words = rest.split(' ');
+        return matches!(
+            (words.next(), words.next(), words.next()),
+            (Some(module), Some(version), None) if !module.is_empty() && version.starts_with('v')
+        );
+    }
+    line.strip_prefix("go: finding module for package ")
+        .is_some_and(|package| !package.is_empty() && !package.contains(' '))
+}
+
+/// The rules of a `go test` run. Line by line: module download lines, the verdicts `--- PASS:`
+/// and `--- SKIP:` at any depth, a test binary's `PASS`, a package that passed (`ok  \t...`) and a
+/// package with no tests (`?   \t... [no test files]`, and its coverage line). Under `-v`, each
+/// test's output starts with a `=== RUN`, `=== PAUSE`, `=== CONT` or `=== NAME` line and runs up
+/// to the next such line or verdict; that output is dropped when its test passed or was skipped in
+/// the same package and it holds no failure line, and so is a header with no lines under it.
+fn go_test(lines: Vec<Line>) -> (Vec<Line>, usize) {
+    let mut marked: Vec<bool> = lines
+        .iter()
+        .map(|line| is_go_noise(&line.text) || is_go_test_noise(&line.text))
+        .collect();
+    let mut start = 0;
+    while start < lines.len() {
+        // One package's output ends with its summary line.
+        let end = lines[start..]
+            .iter()
+            .position(|line| is_go_package_summary(&line.text))
+            .map_or(lines.len(), |at| start + at + 1);
+        mark_passing_test_output(&lines[start..end], &mut marked[start..end]);
+        start = end;
+    }
+    drop_marked(lines, &marked)
+}
+
+/// Marks, within one package's output, the output of each test that passed or was skipped, and
+/// each `===` header with no lines under it. Output that holds a failure line is kept whole.
+fn mark_passing_test_output(lines: &[Line], marked: &mut [bool]) {
+    let passed: std::collections::HashSet<&str> = lines
+        .iter()
+        .filter_map(|line| go_verdict(&line.text))
+        .filter(|(verdict, _)| matches!(*verdict, "PASS" | "SKIP"))
+        .map(|(_, name)| name)
+        .collect();
+    let mut i = 0;
+    while i < lines.len() {
+        let Some(name) = go_test_header(&lines[i].text) else {
+            i += 1;
+            continue;
+        };
+        let end = lines[i + 1..]
+            .iter()
+            .position(|line| ends_go_test_output(&line.text))
+            .map_or(lines.len(), |at| i + 1 + at);
+        let holds_failure = lines[i + 1..end].iter().any(|line| is_failure(&line.text));
+        if end == i + 1 || (passed.contains(name) && !holds_failure) {
+            marked[i..end].iter_mut().for_each(|mark| *mark = true);
+        }
+        i = end;
+    }
+}
+
+/// A line of `go test` that carries no decision: a test that passed or was skipped, a test
+/// binary's `PASS`, a package that passed, and a package with no tests.
+fn is_go_test_noise(line: &str) -> bool {
+    let line = line.trim_end();
+    if go_verdict(line).is_some_and(|(verdict, _)| matches!(verdict, "PASS" | "SKIP")) {
+        return true;
+    }
+    if line == "PASS" || line.starts_with("ok  \t") {
+        return true;
+    }
+    if line.starts_with("?   \t") && line.ends_with("\t[no test files]") {
+        return true;
+    }
+    // A package with no tests under `-cover`: `\texample.com/m/p\t\tcoverage: 0.0% of statements`.
+    line.strip_prefix('\t')
+        .and_then(|rest| rest.split_once("\t\tcoverage: "))
+        .is_some_and(|(package, rest)| {
+            !package.is_empty()
+                && !package.contains(char::is_whitespace)
+                && rest.ends_with(" of statements")
+        })
+}
+
+/// The verdict and the name of a test's result line, `--- PASS: TestAdd/small (0.00s)`, at any
+/// depth.
+fn go_verdict(line: &str) -> Option<(&str, &str)> {
+    let rest = line.trim_start().strip_prefix("--- ")?;
+    let (verdict, rest) = rest.split_once(": ")?;
+    if !matches!(verdict, "PASS" | "SKIP" | "FAIL") {
+        return None;
+    }
+    let (name, time) = rest.trim_end().rsplit_once(" (")?;
+    (!name.is_empty() && !name.contains(' ') && time.ends_with(')')).then_some((verdict, name))
+}
+
+/// The name of the test whose output a `-v` header line starts: `=== RUN   TestAdd`.
+fn go_test_header(line: &str) -> Option<&str> {
+    let rest = line.strip_prefix("=== ")?;
+    let (event, name) = rest.split_once(' ')?;
+    if !matches!(event, "RUN" | "PAUSE" | "CONT" | "NAME") {
+        return None;
+    }
+    let name = name.trim();
+    (!name.is_empty() && !name.contains(' ')).then_some(name)
+}
+
+/// Whether a line ends the output of the test above it: another header, a verdict, a test
+/// binary's `PASS` or `FAIL`, or a package's summary.
+fn ends_go_test_output(line: &str) -> bool {
+    go_test_header(line).is_some()
+        || go_verdict(line).is_some()
+        || matches!(line.trim_end(), "PASS" | "FAIL")
+        || is_go_package_summary(line)
+}
+
+/// The summary line of one package: `ok  \t...`, `FAIL\t...` or `?   \t...`.
+fn is_go_package_summary(line: &str) -> bool {
+    line.starts_with("ok  \t") || line.starts_with("FAIL\t") || line.starts_with("?   \t")
+}
+
+/// The file name and the rest of a search result line `path:12:text`. A failure line, such as a Go
+/// diagnostic `main.go:9:44: undefined: x`, has the same shape and is never split.
 fn grep_parts(line: &str) -> Option<(&str, &str)> {
+    if is_failure(line) {
+        return None;
+    }
     let (path, rest) = line.split_once(':')?;
     if path.is_empty() || path.starts_with(' ') {
         return None;

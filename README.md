@@ -15,7 +15,7 @@ Stage: incubating.
 
 ### How it works
 
-[The core](crates/condenser/README.md) detects the format from the command line, applies that format's rules (cargo's status lines, passing tests, a file name repeated over search results), then fits what is left in a budget of characters: the head and the tail, and every failure with its block. It reads no file and runs nothing; [the command](crates/condenser-cli/README.md) reads standard input and prints the result.
+[The core](crates/condenser/README.md) detects the format from the command line, applies that format's rules (cargo's status lines, Go's module downloads, passing tests, a file name repeated over search results), then fits what is left in a budget of characters: the head and the tail, and every failure with its block. It reads no file and runs nothing; [the command](crates/condenser-cli/README.md) reads standard input and prints the result.
 
 ## Quick start
 
@@ -38,7 +38,7 @@ seq 1 600 | sed 's/^/step /; 300s/.*/error: step 300 failed/' > build.log
 condenser filter --budget 1000 --full-output build.log < build.log
 ```
 
-For a known command, name it so its rules apply: `cargo test 2>&1 | condenser filter --command "cargo test"`.
+For a known command, name it so its rules apply: `go test ./... 2>&1 | condenser filter --command "go test ./..."`.
 
 ## Explore further
 

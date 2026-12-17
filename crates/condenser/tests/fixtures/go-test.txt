@@ -1,0 +1,29 @@
+ok  	example.com/shop/a	0.515s
+--- FAIL: TestPriceTable (0.00s)
+    --- FAIL: TestPriceTable/half (0.00s)
+        b_test.go:16: Price(150) = 1, want 2
+--- FAIL: TestPrice (0.00s)
+    b_test.go:8: Price(250) = 2, want 3
+FAIL
+FAIL	example.com/shop/b	0.515s
+?   	example.com/shop/c	[no test files]
+--- FAIL: TestGetOut (0.00s)
+panic: runtime error: index out of range [3] with length 0 [recovered, repanicked]
+
+goroutine 35 [running]:
+testing.tRunner.func1.2({0x105170280, 0x522010a2030})
+	/opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2125 +0x1a0
+testing.tRunner.func1()
+	/opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2128 +0x2c8
+panic({0x105170280?, 0x522010a2030?})
+	/opt/homebrew/Cellar/go/1.27.4/libexec/src/runtime/panic.go:859 +0x120
+example.com/shop/d.Get(...)
+	/tmp/gofix.WpH2/d/d.go:3
+example.com/shop/d.TestGetOut(0x522010dc488?)
+	/tmp/gofix.WpH2/d/d_test.go:12 +0x20
+testing.tRunner(0x522010dc488, 0x10517b718)
+	/opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2195 +0xc4
+created by testing.(*T).Run in goroutine 1
+	/opt/homebrew/Cellar/go/1.27.4/libexec/src/testing/testing.go:2260 +0x3b8
+FAIL	example.com/shop/d	0.517s
+FAIL
