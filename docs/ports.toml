@@ -1,5 +1,5 @@
 # The replaceable ports of condenser: each trait, the contract its implementations pass, and the
-# tests that run it. `cr8ctl schema` gives the fields.
+# tests that run it.
 
 [[port]]
 id = "condense"
