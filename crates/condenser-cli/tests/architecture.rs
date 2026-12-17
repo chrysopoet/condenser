@@ -13,6 +13,8 @@ fn allowed(crate_name: &str) -> &'static [&'static str] {
         // A stand-in for a product that depends on condenser: its tests do the using.
         "condenser-consumer" => &[],
         "condenser-cli" => &["condenser"],
+        // The reference implementation and the contract of the condensing port, for tests only.
+        "condenser-testkit" => &["condenser"],
         other => panic!("crate '{other}' has no dependency rule; add one with its ADR"),
     }
 }
@@ -59,7 +61,7 @@ fn every_condenser_crate_depends_only_on_its_allowed_crates() {
         );
         checked += 1;
     }
-    assert_eq!(checked, 3, "every crate in crates/ must have a rule");
+    assert_eq!(checked, 4, "every crate in crates/ must have a rule");
 }
 
 #[test]

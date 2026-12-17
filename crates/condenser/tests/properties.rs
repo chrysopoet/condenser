@@ -1,63 +1,28 @@
-//! Properties that hold for any output.
+//! Properties that hold for any output. Those every strategy must keep are the parts of the
+//! condensing port's contract (ADR xwv3), run here on condenser's own strategy.
 
-use condenser::{condense, is_failure, Format, Options};
+use condenser::{condense, is_failure, Format, Options, Rules};
+use condenser_testkit::{
+    counts_add_up, keeps_every_failure, output, returns_exact_output_unchanged,
+};
 use proptest::prelude::*;
 
-/// Lines that look like real output: noise, failures, blanks, status lines, search results.
-fn line() -> impl Strategy<Value = String> {
-    prop_oneof![
-        "[a-z ]{0,30}",
-        Just(String::new()),
-        "error: [a-z ]{1,20}",
-        "test [a-z_:]{1,12} \\.\\.\\. (ok|FAILED|ignored)",
-        "   (Compiling|Finished|Running) [a-z ]{1,12}",
-        "src/[a-c]\\.rs:[0-9]{1,3}:[a-z ]{0,12}",
-        " {0,8}--- (PASS|FAIL|SKIP): Test[A-C] \\(0\\.00s\\)",
-        "=== (RUN|PAUSE|CONT|NAME)   Test[A-C]",
-        "    [a-c]_test\\.go:[0-9]{1,2}: [a-z ]{0,12}",
-        "(ok  |FAIL|\\?   )\texample\\.com/[a-c]\t0\\.1s",
-        "(PASS|FAIL)",
-        "go: downloading example\\.com/[a-c] v1\\.0\\.0",
-        "[a-c]\\.go:[0-9]{1,2}:[0-9]: [a-z ]{1,12}",
-        "panic: [a-z ]{1,12}",
-        "\\PC{0,40}",
-    ]
+#[test]
+fn never_panics_and_counts_add_up() {
+    counts_add_up(&Rules);
 }
 
-fn output() -> impl Strategy<Value = String> {
-    prop::collection::vec(line(), 0..300).prop_map(|lines| {
-        let mut text = lines.join("\n");
-        text.push('\n');
-        text
-    })
+#[test]
+fn every_failure_line_is_kept() {
+    keeps_every_failure(&Rules);
 }
 
-fn format() -> impl Strategy<Value = Format> {
-    prop::sample::select(Format::ALL.to_vec())
+#[test]
+fn exact_and_small_plain_output_are_unchanged() {
+    returns_exact_output_unchanged(&Rules);
 }
 
 proptest! {
-    #[test]
-    fn never_panics_and_counts_add_up(output in output(), format in format(), budget in 0usize..3000) {
-        let condensed = condense(&output, &Options::new(format).with_budget(budget));
-        prop_assert_eq!(condensed.lines_out, condensed.text.lines().count());
-        prop_assert!(condensed.dropped_by_rules + condensed.dropped_by_budget <= condensed.lines_in);
-    }
-
-    #[test]
-    fn every_failure_line_is_kept(output in output(), format in format(), budget in 0usize..3000) {
-        let condensed = condense(&output, &Options::new(format).with_budget(budget));
-        for line in output.lines().filter(|line| is_failure(line)) {
-            prop_assert!(condensed.text.lines().any(|kept| kept == line), "lost {:?}", line);
-        }
-    }
-
-    #[test]
-    fn exact_and_small_plain_output_are_unchanged(output in output()) {
-        let exact = condense(&output, &Options::new(Format::Exact).with_budget(0));
-        prop_assert_eq!(&exact.text, &output);
-    }
-
     #[test]
     fn plain_output_with_nothing_to_remove_is_unchanged(output in output()) {
         // The general rules remove colour codes, repeated lines and blank lines after a blank
