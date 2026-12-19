@@ -20,19 +20,23 @@ pub enum Format {
     /// Output the caller chose line by line, such as a file printed with `sed -n`, `head` or
     /// `cat`. Nothing is dropped and the budget does not apply.
     Exact,
+    /// The text of a file a tool read, such as a `read_file` result. Its lines and colour codes
+    /// are never changed; only the budget cuts it, and its marker names the lines it dropped.
+    File,
     /// Any other output. Only the budget applies.
     Plain,
 }
 
 impl Format {
     /// Every format, in the order help and the schema list them.
-    pub const ALL: [Format; 7] = [
+    pub const ALL: [Format; 8] = [
         Format::Cargo,
         Format::CargoTest,
         Format::Go,
         Format::GoTest,
         Format::Grep,
         Format::Exact,
+        Format::File,
         Format::Plain,
     ];
 
@@ -45,6 +49,7 @@ impl Format {
             Format::GoTest => "go-test",
             Format::Grep => "grep",
             Format::Exact => "exact",
+            Format::File => "file",
             Format::Plain => "plain",
         }
     }
@@ -64,6 +69,9 @@ impl Format {
                 "search results (grep -n, rg -n): writes a file name once above its matching lines"
             }
             Format::Exact => "output chosen line by line (sed -n, head, tail, cat): never cut",
+            Format::File => {
+                "a file a tool read: lines never changed, the budget keeps its head and tail"
+            }
             Format::Plain => {
                 "any other output: drops repeated and extra blank lines, removes colour codes"
             }

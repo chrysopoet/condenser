@@ -17,6 +17,9 @@ pub struct Options {
     /// Where the caller keeps the whole output, named in each marker so a reader can look up
     /// what was dropped. condenser writes nothing there.
     pub full_output: Option<String>,
+    /// The line number of the output's first line in the file it came from, so markers name
+    /// the file's lines. 1 unless the output starts partway through a file.
+    pub first_line: usize,
 }
 
 impl Options {
@@ -26,7 +29,14 @@ impl Options {
             format,
             budget: DEFAULT_BUDGET,
             full_output: None,
+            first_line: 1,
         }
+    }
+
+    /// The same options, numbering the output's first line as `line`.
+    pub fn with_first_line(mut self, line: usize) -> Options {
+        self.first_line = line;
+        self
     }
 
     /// The same options with another budget.
@@ -75,7 +85,12 @@ pub fn condense(output: &str, options: &Options) -> Condensed {
         };
     }
     let (lines, dropped_by_rules) = apply(options.format, &input);
-    let fitted = fit(lines, options.budget, options.full_output.as_deref());
+    let fitted = fit(
+        lines,
+        options.budget,
+        options.full_output.as_deref(),
+        options.first_line,
+    );
     let mut out = Vec::with_capacity(fitted.lines.len() + 1);
     if dropped_by_rules > 0 {
         out.push(rules_note(options.format, dropped_by_rules));
@@ -108,7 +123,7 @@ fn rules_note(format: Format, dropped: usize) -> String {
         }
         Format::Plain => "repeated lines and extra blank lines",
         // These formats drop no line, so they have no note.
-        Format::Grep | Format::Exact => "lines",
+        Format::Grep | Format::Exact | Format::File => "lines",
     };
     let lines = if dropped == 1 { "line" } else { "lines" };
     format!("[condenser: {dropped} {lines} dropped: {what}]")

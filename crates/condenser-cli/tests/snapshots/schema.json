@@ -64,6 +64,10 @@
           "description": "output chosen line by line (sed -n, head, tail, cat): never cut"
         },
         {
+          "const": "file",
+          "description": "a file a tool read: lines never changed, the budget keeps its head and tail"
+        },
+        {
           "const": "plain",
           "description": "any other output: drops repeated and extra blank lines, removes colour codes"
         }
