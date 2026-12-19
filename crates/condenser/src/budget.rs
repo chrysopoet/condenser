@@ -22,8 +22,13 @@ fn size(line: &Line) -> usize {
 /// head and the tail take half of the budget each, every failure line is kept with up to
 /// [`FAILURE_CONTEXT`] lines on each side that are not past a blank line, and each run of other
 /// lines becomes one marker. A first or last line longer than its half is cut inside the line,
-/// unless it is a failure or next to one.
-pub(crate) fn fit(lines: Vec<Line>, budget: usize, full_output: Option<&str>) -> Fitted {
+/// unless it is a failure or next to one. Markers number lines from `first_line`.
+pub(crate) fn fit(
+    lines: Vec<Line>,
+    budget: usize,
+    full_output: Option<&str>,
+    first_line: usize,
+) -> Fitted {
     let total: usize = lines.iter().map(size).sum();
     if total <= budget {
         return Fitted {
@@ -92,8 +97,8 @@ pub(crate) fn fit(lines: Vec<Line>, budget: usize, full_output: Option<&str>) ->
         let count = i - start;
         let note = marker(
             count,
-            lines[start].origin + 1,
-            lines[i - 1].origin + 1,
+            first_line + lines[start].origin,
+            first_line + lines[i - 1].origin,
             full_output,
         );
         let run = &lines[start..i];

@@ -65,6 +65,29 @@ fn every_kept_line_of_a_file_is_one_of_its_input_lines() {
 }
 
 #[test]
+fn a_part_of_a_file_names_its_dropped_lines_by_the_file_s_line_numbers() {
+    let text = source(400);
+    let options = Options::new(Format::File)
+        .with_budget(600)
+        .with_full_output("src/lib.rs")
+        .with_first_line(101);
+    let condensed = condense(&text, &options);
+    let marker = condensed
+        .text
+        .lines()
+        .find(|line| line.starts_with("[condenser:"))
+        .expect("a marker");
+    // The output starts at file line 101, so every number in the marker is at least 101.
+    let first: usize = marker
+        .split("dropped from lines ")
+        .nth(1)
+        .and_then(|rest| rest.split('-').next())
+        .and_then(|number| number.parse().ok())
+        .expect("a first line number");
+    assert!(first > 101, "{marker}");
+}
+
+#[test]
 fn the_format_has_a_name_and_a_budget() {
     assert_eq!(Format::from_name("file"), Some(Format::File));
     assert!(Format::File.has_budget());
