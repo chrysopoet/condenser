@@ -108,7 +108,7 @@ fn rules_note(format: Format, dropped: usize) -> String {
         }
         Format::Plain => "repeated lines and extra blank lines",
         // These formats drop no line, so they have no note.
-        Format::Grep | Format::Exact => "lines",
+        Format::Grep | Format::Exact | Format::File => "lines",
     };
     let lines = if dropped == 1 { "line" } else { "lines" };
     format!("[condenser: {dropped} {lines} dropped: {what}]")

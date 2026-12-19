@@ -62,7 +62,7 @@ pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
         Format::GoTest => go_test(lines.collect()),
         Format::Grep => (group_by_file(lines.collect()), 0),
         Format::Plain => general(lines),
-        Format::Exact => (unchanged.collect(), 0),
+        Format::Exact | Format::File => (unchanged.collect(), 0),
     }
 }
 
