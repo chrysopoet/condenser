@@ -7,6 +7,28 @@ fn lines(count: usize, prefix: &str) -> String {
 }
 
 #[test]
+fn budget_counts_unicode_scalars_and_line_breaks() {
+    for symbol in ["x", "é", "界", "🦀", "e\u{301}"] {
+        let line = symbol.repeat(100);
+        let input = format!("{line}\r\n");
+        let budget = line.chars().count() + 1;
+        let plain = Options::new(Format::Plain);
+        let exact = condense(&input, &plain.with_budget(budget));
+        assert_eq!(exact.text, format!("{line}\n"));
+        let clipped = condense(&input, &Options::new(Format::Plain).with_budget(100));
+        let prefix: String = line.chars().take(50).collect();
+        let omitted = line.chars().count() - 50;
+        assert_eq!(
+            clipped.text,
+            format!("{prefix} [condenser: {omitted} characters dropped]\n")
+        );
+        let failure = format!("error: {line}\n");
+        let kept = condense(&failure, &Options::new(Format::Plain).with_budget(0));
+        assert_eq!(kept.text, failure);
+    }
+}
+
+#[test]
 fn output_under_the_budget_is_unchanged() {
     let output = "one\ntwo\n\nthree\n";
     let condensed = condense(output, &Options::new(Format::Plain));

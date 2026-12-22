@@ -11,15 +11,6 @@ design = '''
 Today the rules know cargo, cargo test and grep; every other output is fitted by the budget alone. Add a format, with real failing output as a fixture and its failures labelled by hand, for each of pytest, go test, cargo nextest, the common Node test runners, tsc and C compilers, in the order a caller's measured share of output puts them. Each format's rules drop only lines whose structure says they passed or carry no result; ADR bgkf's format table is rewritten in place.
 '''
 
-[[item]]
-id = "budget-unit"
-horizon = "next"
-title = "Make the advertised character budget consistent for Unicode"
-adr = ["bgkf"]
-design = '''
-budget.rs counts bytes with str::len while help counts characters. Use one documented count for fitting, clipping, newlines and reported totals. Check ASCII, accented text, CJK, combining marks, emoji and exact boundaries. Preserve failures and their context.
-'''
-
 # ---- later
 
 [[item]]
@@ -44,7 +35,6 @@ The condense port has one shipping strategy, so docs/ports.toml says chooses = f
 id = "budget-report"
 horizon = "later"
 title = "Explain overruns and information loss in filter results"
-after = ["budget-unit"]
 adr = ["bgkf"]
 design = '''
 Return the effective budget and source, charged length, retained failure context, marker cost, clipped lines and whether input decoding replaced bytes. Distinguish over-budget protected output from a successful fit. Check zero budget, invalid bytes and one very long line in text and JSON.
@@ -64,7 +54,6 @@ Check marker ranges after format filtering and budget clipping together. Link to
 id = "large-stream"
 horizon = "later"
 title = "Bound working memory for long command logs"
-after = ["budget-unit"]
 adr = ["bgkf"]
 design = '''
 The filter reads stdin to completion before processing. Measure long passing logs and late failures with ledgerbook, then bound input buffering while preserving head, tail, markers and every failure. Compare against the reference strategy across arbitrary chunk boundaries and document unavoidable output costs.

@@ -31,6 +31,8 @@ cargo install --path crates/condenser-cli    # puts `condenser` on your PATH
 
 ### Use
 
+`--budget` counts Unicode scalar values, including one per normalized newline. Combining marks count separately. Failure blocks and omission markers can take the output past the budget.
+
 A long log with one error in the middle keeps its head, its tail and the error, with a marker for each run of dropped lines:
 
 ```sh

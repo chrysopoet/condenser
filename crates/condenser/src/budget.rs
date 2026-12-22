@@ -15,7 +15,7 @@ pub(crate) struct Fitted {
 
 /// The characters a line takes, with its newline.
 fn size(line: &Line) -> usize {
-    line.text.len() + 1
+    line.text.chars().count() + 1
 }
 
 /// Fits `lines` in `budget` characters. Lines that fit are returned as they are. Otherwise the
@@ -102,7 +102,7 @@ pub(crate) fn fit(
             full_output,
         );
         let run = &lines[start..i];
-        if run.iter().map(size).sum::<usize>() <= note.len() + 1 {
+        if run.iter().map(size).sum::<usize>() <= note.chars().count() + 1 {
             // The marker would take more room than the lines it stands for.
             out.extend(run.iter().map(|line| line.text.clone()));
         } else {
@@ -131,12 +131,12 @@ fn marker(count: usize, first: usize, last: usize, full_output: Option<&str>) ->
     }
 }
 
-/// The start of `line` in at most `limit` bytes, at a character boundary, and a note of what went.
+/// Keep up to `limit` Unicode scalar values and count the omitted ones.
 fn cut(line: &str, limit: usize) -> String {
-    let mut end = limit.min(line.len());
-    while !line.is_char_boundary(end) {
-        end -= 1;
-    }
-    let dropped = line[end..].chars().count();
+    let mut chars = line.char_indices();
+    let Some((end, _)) = chars.nth(limit) else {
+        return line.to_owned();
+    };
+    let dropped = 1 + chars.count();
     format!("{} [condenser: {dropped} characters dropped]", &line[..end])
 }
