@@ -160,6 +160,51 @@ fn the_budget_comes_from_the_flag_then_the_environment() {
 }
 
 #[test]
+fn report_explains_mixed_omissions_and_input_decoding() {
+    let text = (1..=100)
+        .map(|i| format!("line {i}\r\nline {i}\r\n"))
+        .collect::<String>()
+        + "tail";
+    let out = run_with(
+        &["filter", "--report", "--json", "--full-output", "full.log"],
+        &text,
+        Some("0"),
+    );
+    let value: Json = serde_json::from_slice(&out.stdout).unwrap();
+    assert_matches("filter_report", &value);
+    assert_eq!(value["report"]["source"], "environment");
+    assert_eq!(
+        value["report"]["clipped_lines"],
+        serde_json::json!([1, 201])
+    );
+    assert_eq!(value["report"]["state"], "over");
+    assert!(value["result"]["text"]
+        .as_str()
+        .unwrap()
+        .contains("99 lines dropped from lines 3-199 of full.log"));
+    let mut child = command(&["filter", "--report", "--json", "--budget", "0"])
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"error: \xff")
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    let value: Json = serde_json::from_slice(&output.stdout).unwrap();
+    assert_matches("filter_report", &value);
+    assert_eq!(value["report"]["lossy"], true);
+    assert_eq!(value["report"]["protected_lines"], 1);
+    assert_eq!(value["report"]["state"], "over_with_failures");
+    let long = "字".repeat(100000);
+    let out = run(&["filter", "--report", "--budget", "6"], &long);
+    assert!(stdout(&out).contains("clipped lines [1]"));
+    assert!(stdout(&out).contains("99997 characters dropped"));
+}
+
+#[test]
 fn a_marker_names_the_full_output() {
     let long: String = (1..=2000).map(|i| format!("line {i}\n")).collect();
     let output = run(&["filter", "--full-output", "/tmp/full.log"], &long);

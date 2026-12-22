@@ -33,6 +33,10 @@ cargo install --path crates/condenser-cli    # puts `condenser` on your PATH
 
 `--budget` counts Unicode scalar values, including one per normalized newline. Combining marks count separately. Failure blocks and omission markers can take the output past the budget.
 
+Use `condenser filter --report --json` for the usual result under `result` and an explanation under `report`. The report gives the budget source, actual character count, marker cost, protected lines, clipped source line numbers and whether decoding replaced bytes. `over_with_failures` means a protected block is present in over-budget output. `exact` bypasses fitting. In text mode `--report` adds a heading.
+
+The CLI and `condense_reader` read a line at a time. Memory includes the output, the longest lines in the context and budget windows, and any Go test package awaiting verdicts. Exact output and a stream of failures can still require memory proportional to the input. Omission ranges refer to the original input, so a range can span lines removed by earlier rules. [Measured example](docs/stream.md).
+
 A long log with one error in the middle keeps its head, its tail and the error, with a marker for each run of dropped lines:
 
 ```sh

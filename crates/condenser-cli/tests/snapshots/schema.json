@@ -122,6 +122,112 @@
         "text"
       ],
       "type": "object"
+    },
+    "filter_report": {
+      "additionalProperties": false,
+      "properties": {
+        "report": {
+          "additionalProperties": false,
+          "properties": {
+            "budget": {
+              "$ref": "#/$defs/count"
+            },
+            "charged": {
+              "$ref": "#/$defs/count"
+            },
+            "clipped_lines": {
+              "items": {
+                "$ref": "#/$defs/count"
+              },
+              "type": "array"
+            },
+            "full_output": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "lossy": {
+              "type": "boolean"
+            },
+            "marker_cost": {
+              "$ref": "#/$defs/count"
+            },
+            "protected_lines": {
+              "$ref": "#/$defs/count"
+            },
+            "source": {
+              "enum": [
+                "flag",
+                "environment",
+                "default"
+              ]
+            },
+            "state": {
+              "enum": [
+                "exact",
+                "fits",
+                "over_with_failures",
+                "over"
+              ]
+            }
+          },
+          "required": [
+            "budget",
+            "source",
+            "charged",
+            "protected_lines",
+            "marker_cost",
+            "clipped_lines",
+            "lossy",
+            "state",
+            "full_output"
+          ],
+          "type": "object"
+        },
+        "result": {
+          "additionalProperties": false,
+          "properties": {
+            "dropped_by_budget": {
+              "$ref": "#/$defs/count",
+              "description": "Input lines the budget dropped; each run of them is one marker in text."
+            },
+            "dropped_by_rules": {
+              "$ref": "#/$defs/count",
+              "description": "Input lines the format's rules dropped."
+            },
+            "format": {
+              "$ref": "#/$defs/format"
+            },
+            "lines_in": {
+              "$ref": "#/$defs/count",
+              "description": "The lines of the input."
+            },
+            "lines_out": {
+              "$ref": "#/$defs/count",
+              "description": "The lines of text, markers included."
+            },
+            "text": {
+              "description": "The condensed output, as the command prints it without --json.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "format",
+            "lines_in",
+            "lines_out",
+            "dropped_by_rules",
+            "dropped_by_budget",
+            "text"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "result",
+        "report"
+      ],
+      "type": "object"
     }
   },
   "title": "condenser JSON interface"

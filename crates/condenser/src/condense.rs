@@ -111,7 +111,7 @@ pub fn condense(output: &str, options: &Options) -> Condensed {
 }
 
 /// The first line of an output whose rules dropped lines: how many, and of what kind.
-fn rules_note(format: Format, dropped: usize) -> String {
+pub(crate) fn rules_note(format: Format, dropped: usize) -> String {
     let what = match format {
         Format::CargoTest => {
             "cargo's status, count and hint lines, passing tests and their summaries, ignored tests, blank lines"
