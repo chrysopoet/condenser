@@ -193,7 +193,7 @@ fn is_cargo_status(line: &str) -> bool {
 
 /// A line cargo prints around a build that carries no decision of its own: a status line, a
 /// count of warnings, the wait for a lock, and a hint that only points elsewhere.
-fn is_cargo_noise(line: &str) -> bool {
+pub(crate) fn is_cargo_noise(line: &str) -> bool {
     is_cargo_status(line)
         || is_cargo_warning_count(line)
         || line.trim() == "warning: build failed, waiting for other jobs to finish..."
@@ -274,13 +274,13 @@ fn is_number(text: &str) -> bool {
 }
 
 /// The note a panicking test prints about the backtrace variable, after its message.
-fn is_backtrace_hint(line: &str) -> bool {
+pub(crate) fn is_backtrace_hint(line: &str) -> bool {
     line.trim() == "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
 }
 
 /// A line of a test run that carries no decision: a test that passed or was ignored, the count
 /// of tests about to run, and the summary of a binary that had no tests.
-fn is_test_noise(line: &str) -> bool {
+pub(crate) fn is_test_noise(line: &str) -> bool {
     let line = line.trim_end();
     if line.starts_with("test result: ") {
         // A binary that passed has nothing to say beyond its count; a failure says FAILED.
@@ -327,7 +327,7 @@ fn is_progress_dots(line: &str) -> bool {
 /// A line the go command prints while it fetches modules: `go: downloading example.com/m v1.2.3`,
 /// the older `go: extracting` with a module and a version, and `go: finding module for package
 /// example.com/m/p`. `go: found ...`, which says what was added, stays.
-fn is_go_noise(line: &str) -> bool {
+pub(crate) fn is_go_noise(line: &str) -> bool {
     let line = line.trim_end();
     if let Some(rest) = line
         .strip_prefix("go: downloading ")
@@ -369,7 +369,7 @@ fn go_test(lines: Vec<Line>) -> (Vec<Line>, usize) {
 
 /// Marks, within one package's output, the output of each test that passed or was skipped, and
 /// each `===` header with no lines under it. Output that holds a failure line is kept whole.
-fn mark_passing_test_output(lines: &[Line], marked: &mut [bool]) {
+pub(crate) fn mark_passing_test_output(lines: &[Line], marked: &mut [bool]) {
     let passed: std::collections::HashSet<&str> = lines
         .iter()
         .filter_map(|line| go_verdict(&line.text))
@@ -396,7 +396,7 @@ fn mark_passing_test_output(lines: &[Line], marked: &mut [bool]) {
 
 /// A line of `go test` that carries no decision: a test that passed or was skipped, a test
 /// binary's `PASS`, a package that passed, and a package with no tests.
-fn is_go_test_noise(line: &str) -> bool {
+pub(crate) fn is_go_test_noise(line: &str) -> bool {
     let line = line.trim_end();
     if go_verdict(line).is_some_and(|(verdict, _)| matches!(verdict, "PASS" | "SKIP")) {
         return true;
@@ -419,7 +419,7 @@ fn is_go_test_noise(line: &str) -> bool {
 
 /// The verdict and the name of a test's result line, `--- PASS: TestAdd/small (0.00s)`, at any
 /// depth.
-fn go_verdict(line: &str) -> Option<(&str, &str)> {
+pub(crate) fn go_verdict(line: &str) -> Option<(&str, &str)> {
     let rest = line.trim_start().strip_prefix("--- ")?;
     let (verdict, rest) = rest.split_once(": ")?;
     if !matches!(verdict, "PASS" | "SKIP" | "FAIL") {
@@ -430,7 +430,7 @@ fn go_verdict(line: &str) -> Option<(&str, &str)> {
 }
 
 /// The name of the test whose output a `-v` header line starts: `=== RUN   TestAdd`.
-fn go_test_header(line: &str) -> Option<&str> {
+pub(crate) fn go_test_header(line: &str) -> Option<&str> {
     let rest = line.strip_prefix("=== ")?;
     let (event, name) = rest.split_once(' ')?;
     if !matches!(event, "RUN" | "PAUSE" | "CONT" | "NAME") {
@@ -450,13 +450,13 @@ fn ends_go_test_output(line: &str) -> bool {
 }
 
 /// The summary line of one package: `ok  \t...`, `FAIL\t...` or `?   \t...`.
-fn is_go_package_summary(line: &str) -> bool {
+pub(crate) fn is_go_package_summary(line: &str) -> bool {
     line.starts_with("ok  \t") || line.starts_with("FAIL\t") || line.starts_with("?   \t")
 }
 
 /// The file name and the rest of a search result line `path:12:text`. A failure line, such as a Go
 /// diagnostic `main.go:9:44: undefined: x`, has the same shape and is never split.
-fn grep_parts(line: &str) -> Option<(&str, &str)> {
+pub(crate) fn grep_parts(line: &str) -> Option<(&str, &str)> {
     if is_failure(line) {
         return None;
     }

@@ -13,7 +13,7 @@ pub fn document() -> Json {
         .iter()
         .map(|format| json!({ "const": format.name(), "description": format.about() }))
         .collect();
-    json!({
+    let mut document = json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "condenser JSON interface",
         "description": "What condenser reads, and every --json output of condenser. Each output schema lives under outputs; its definitions are in $defs.",
@@ -46,5 +46,18 @@ pub fn document() -> Json {
                 } },
             "error": { "$ref": "#/$defs/error" },
         },
-    })
+    });
+    let count = json!({"$ref":"#/$defs/count"});
+    document["outputs"]["filter_report"] = json!({
+        "type":"object","additionalProperties":false,"required":["result","report"],
+        "properties":{"result":document["outputs"]["filter"],"report":{
+            "type":"object","additionalProperties":false,
+            "required":["budget","source","charged","protected_lines","marker_cost","clipped_lines","lossy","state","full_output"],
+            "properties":{"budget":count,"source":{"enum":["flag","environment","default"]},
+                "charged":count,"protected_lines":count,"marker_cost":count,
+                "clipped_lines":{"type":"array","items":count},"lossy":{"type":"boolean"},
+                "state":{"enum":["exact","fits","over_with_failures","over"]},"full_output":{"type":["string","null"]}}
+        }}
+    });
+    document
 }

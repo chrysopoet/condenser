@@ -7,11 +7,11 @@ mod error;
 mod schema;
 
 use std::ffi::OsString;
-use std::io::{self, Read, Write};
+use std::io::{self, Write};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use condenser::{condense, detect, Condensed, Format, Options, DEFAULT_BUDGET};
+use condenser::{condense_reader, detect, Condensed, Format, Options, DEFAULT_BUDGET};
 use serde_json::{json, Value as Json};
 
 use error::CliError;
@@ -72,6 +72,9 @@ enum Command {
         /// condenser does not write it.
         #[arg(long, value_name = "PATH")]
         full_output: Option<String>,
+        /// Explain clipping, markers, failure context, overrun and input decoding.
+        #[arg(long)]
+        report: bool,
     },
     /// Print the JSON Schema of the input, of every --json output, and of the errors with every
     /// code. Always JSON.
@@ -101,6 +104,7 @@ fn run(command: Command, as_json: bool) -> Result<String, CliError> {
             command,
             budget,
             full_output,
+            report,
         } => {
             let format = match (format, command) {
                 (Some(name), _) => Format::from_name(&name).ok_or(CliError::UnknownFormat(name))?,
@@ -114,17 +118,39 @@ fn run(command: Command, as_json: bool) -> Result<String, CliError> {
             if let Some(path) = full_output {
                 options = options.with_full_output(path);
             }
-            let mut input = Vec::new();
-            io::stdin()
-                .lock()
-                .read_to_end(&mut input)
-                .map_err(CliError::Input)?;
-            let condensed = condense(&String::from_utf8_lossy(&input), &options);
-            Ok(if as_json {
-                json_text(&filtered(&condensed))
+            let source = if budget.is_some() {
+                "flag"
+            } else if std::env::var_os(BUDGET_VARIABLE).is_some() {
+                "environment"
             } else {
-                condensed.text
-            })
+                "default"
+            };
+            let result = condense_reader(io::stdin().lock(), &options).map_err(CliError::Input)?;
+            if !report {
+                return Ok(if as_json {
+                    json_text(&filtered(&result.output))
+                } else {
+                    result.output.text
+                });
+            }
+            let state = if format == Format::Exact {
+                "exact"
+            } else if result.charged <= result.budget {
+                "fits"
+            } else if result.protected > 0 {
+                "over_with_failures"
+            } else {
+                "over"
+            };
+            let details = json!({"budget":result.budget,"source":source,"charged":result.charged,"protected_lines":result.protected,
+                "marker_cost":result.marker_cost,"clipped_lines":result.clipped,"lossy":result.lossy,"state":state,"full_output":options.full_output});
+            if as_json {
+                Ok(json_text(
+                    &json!({"result":filtered(&result.output),"report":details}),
+                ))
+            } else {
+                Ok(format!("[condenser: {state}, {} chars of {} ({source}), {} protected lines, {} marker chars, clipped lines {:?}, lossy {}]\n{}",result.charged,result.budget,result.protected,result.marker_cost,result.clipped,result.lossy,result.output.text))
+            }
         }
     }
 }

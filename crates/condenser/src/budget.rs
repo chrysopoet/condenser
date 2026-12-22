@@ -5,7 +5,7 @@ use crate::failure::is_failure;
 use crate::rules::Line;
 
 /// The most lines kept on each side of a failure line, up to the first blank line.
-const FAILURE_CONTEXT: usize = 30;
+pub(crate) const FAILURE_CONTEXT: usize = 30;
 
 /// What fitting the lines gave: the lines to print, and how many input lines the budget dropped.
 pub(crate) struct Fitted {
@@ -118,7 +118,7 @@ pub(crate) fn fit(
 
 /// The line that stands for `count` dropped lines, between input lines `first` and `last` (from
 /// 1). The range can hold more lines than `count` when the format's rules dropped some inside it.
-fn marker(count: usize, first: usize, last: usize, full_output: Option<&str>) -> String {
+pub(crate) fn marker(count: usize, first: usize, last: usize, full_output: Option<&str>) -> String {
     let lines = if count == 1 { "line" } else { "lines" };
     let place = if first == last {
         format!("line {first}")
@@ -132,7 +132,7 @@ fn marker(count: usize, first: usize, last: usize, full_output: Option<&str>) ->
 }
 
 /// Keep up to `limit` Unicode scalar values and count the omitted ones.
-fn cut(line: &str, limit: usize) -> String {
+pub(crate) fn cut(line: &str, limit: usize) -> String {
     let mut chars = line.char_indices();
     let Some((end, _)) = chars.nth(limit) else {
         return line.to_owned();
