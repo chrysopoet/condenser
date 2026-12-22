@@ -11,6 +11,15 @@ design = '''
 Today the rules know cargo, cargo test and grep; every other output is fitted by the budget alone. Add a format, with real failing output as a fixture and its failures labelled by hand, for each of pytest, go test, cargo nextest, the common Node test runners, tsc and C compilers, in the order a caller's measured share of output puts them. Each format's rules drop only lines whose structure says they passed or carry no result; ADR bgkf's format table is rewritten in place.
 '''
 
+[[item]]
+id = "pinned-condense-evaluation"
+horizon = "next"
+title = "A pinned evaluation of the condense port on the labelled fixtures"
+adr = ["xwv3"]
+design = '''
+The condense port has one shipping strategy, so docs/ports.toml says chooses = false. When a second strategy is proposed, pin the labelled fixtures as the dataset, record failures kept, characters out and time per strategy with ledgerbook, judge the swap with ledgerbook compare, and set chooses and evaluation in docs/ports.toml in the same change.
+'''
+
 # ---- later
 
 [[item]]
@@ -20,13 +29,4 @@ title = "Run the tests on a real Linux and a real Windows machine"
 adr = ["bgkf"]
 design = '''
 Behaviour is verified on macOS only; Linux is checked in a container and Windows under Wine. Needs those machines. Line ends are already read as LF from CRLF, which the Windows run must confirm on a real console's output.
-'''
-
-[[item]]
-id = "pinned-condense-evaluation"
-horizon = "later"
-title = "A pinned evaluation of the condense port on the labelled fixtures"
-adr = ["xwv3"]
-design = '''
-The condense port has one shipping strategy, so docs/ports.toml says chooses = false. When a second strategy is proposed, pin the labelled fixtures as the dataset, record failures kept, characters out and time per strategy with ledgerbook, judge the swap with ledgerbook compare, and set chooses and evaluation in docs/ports.toml in the same change.
 '''
