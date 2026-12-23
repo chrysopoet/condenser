@@ -3,14 +3,6 @@
 # ---- next
 
 [[item]]
-id = "error-code-pair"
-horizon = "next"
-title = "Keep the cause of an Apprentice build failure visible"
-design = '''
-Reduce matched disk-full and read-only errors at the same budget. Assert the error code survives and include a deliberately lossy control for apprentice-evidence-pair.
-'''
-
-[[item]]
 id = "more-formats"
 horizon = "next"
 title = "Rules and fixtures for more test runners and build tools"
@@ -42,7 +34,6 @@ Project a large failed check into bounded locations, messages and coverage flags
 id = "diagnostic-lineage"
 horizon = "later"
 title = "Keep a diagnostic traceable from raw output through a compact page"
-after = ["error-code-pair"]
 design = '''
 Associate each retained diagnostic with an opaque origin, revision and complete or truncated status. Resolve the original under current access. Include byte-identical fragments from different files and a stale page after rebuild. The caller must distinguish them without revealing source in logs.
 '''
@@ -51,7 +42,6 @@ Associate each retained diagnostic with an opaque origin, revision and complete 
 id = "schema-pages"
 horizon = "later"
 title = "Page structured tool results without losing the underlying answer"
-after = ["error-code-pair"]
 design = '''
 Reduce a large directory listing and nested diagnostics to typed counts and expandable pages. Verify every expanded page against the original stream. Retain the distinguishing error, flag truncation and expire cursors after changes.
 '''
