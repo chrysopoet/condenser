@@ -2,6 +2,21 @@
 
 use condenser::{condense, detect, is_failure, Format, Options};
 
+#[test]
+fn matched_build_failures_keep_their_only_distinguishing_code() {
+    let options = Options::new(detect("cargo build")).with_budget(100);
+    let noise = "   Compiling app v0.1.0\n".repeat(80);
+    let [full, locked] = ["ENOSPC", "EROFS"].map(|code| {
+        let raw = format!("{noise}error: writing target/app failed ({code})\n{noise}");
+        let result = condense(&raw, &options);
+        assert!(result.text.len() < raw.len());
+        assert!(result.text.contains(&format!("failed ({code})")));
+        result.text
+    });
+    assert_ne!(full, locked);
+    assert_eq!(full.replace("ENOSPC", "?"), locked.replace("EROFS", "?"));
+}
+
 /// What a program that ran `cargo test` itself got back.
 fn test_run() -> String {
     let mut output = String::from("   Compiling app v0.1.0\n\nrunning 200 tests\n");
