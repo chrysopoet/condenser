@@ -3,6 +3,14 @@
 # ---- next
 
 [[item]]
+id = "error-code-pair"
+horizon = "next"
+title = "Keep the cause of an Apprentice build failure visible"
+design = '''
+Reduce matched disk-full and read-only errors at the same budget. Assert the error code survives and include a deliberately lossy control for apprentice-evidence-pair.
+'''
+
+[[item]]
 id = "more-formats"
 horizon = "next"
 title = "Rules and fixtures for more test runners and build tools"
