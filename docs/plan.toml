@@ -31,6 +31,23 @@ The condense port has one shipping strategy, so docs/ports.toml says chooses = f
 # ---- later
 
 [[item]]
+id = "compounder-evidence"
+horizon = "later"
+title = "Preserve diagnostic evidence when reducing tool output"
+design = '''
+Project a large failed check into bounded locations, messages and coverage flags. Let the caller select the relevant output. Verify the first causal failure survives reduction and mark omitted evidence explicitly. Exercise this optional adapter with a fixture for the Chrysopoet compounder-evidence comparison.
+'''
+
+[[item]]
+id = "diagnostic-lineage"
+horizon = "later"
+title = "Keep a diagnostic traceable from raw output through a compact page"
+after = ["error-code-pair"]
+design = '''
+Associate each retained diagnostic with an opaque origin, revision and complete or truncated status. Resolve the original under current access. Include byte-identical fragments from different files and a stale page after rebuild. The caller must distinguish them without revealing source in logs.
+'''
+
+[[item]]
 id = "schema-pages"
 horizon = "later"
 title = "Page structured tool results without losing the underlying answer"
@@ -46,12 +63,4 @@ title = "Run the tests on a real Linux and a real Windows machine"
 adr = ["bgkf"]
 design = '''
 Behaviour is verified on macOS only; Linux is checked in a container and Windows under Wine. Needs those machines. Line ends are already read as LF from CRLF, which the Windows run must confirm on a real console's output.
-'''
-
-[[item]]
-id = "compounder-evidence"
-horizon = "later"
-title = "Preserve diagnostic evidence when reducing tool output"
-design = '''
-Project a large failed check into bounded locations, messages and coverage flags. Let the caller select the relevant output. Verify the first causal failure survives reduction and mark omitted evidence explicitly. Exercise this optional adapter with a fixture for the Chrysopoet compounder-evidence comparison.
 '''
