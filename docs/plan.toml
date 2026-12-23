@@ -30,3 +30,11 @@ adr = ["bgkf"]
 design = '''
 Behaviour is verified on macOS only; Linux is checked in a container and Windows under Wine. Needs those machines. Line ends are already read as LF from CRLF, which the Windows run must confirm on a real console's output.
 '''
+
+[[item]]
+id = "compounder-evidence"
+horizon = "later"
+title = "Preserve diagnostic evidence when reducing tool output"
+design = '''
+Project a large failed check into bounded locations, messages and coverage flags. Let the caller select the relevant output. Verify the first causal failure survives reduction and mark omitted evidence explicitly. Exercise this optional adapter with a fixture for the Chrysopoet compounder-evidence comparison.
+'''
