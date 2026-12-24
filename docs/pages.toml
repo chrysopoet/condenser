@@ -1,6 +1,6 @@
 [["docs/adr/2026-12-16-171514-bgkf-condenser-exact-format-rules-and-a-character-budget-that-nev.md"]]
 heading = """
-# ADR bgkf: condenser: exact format rules and a character budget that never drops a failure
+# ADR chrysopoet/condenser/bgkf: condenser: exact format rules and a character budget that never drops a failure
 """
 body = """
 
@@ -102,7 +102,7 @@ body = """
 
 [["docs/adr/2026-12-17-163029-xwv3-the-condensing-strategy-is-a-port-with-a-reference-implement.md"]]
 heading = """
-# ADR xwv3: The condensing strategy is a port, with a reference implementation that judges it
+# ADR chrysopoet/condenser/xwv3: The condensing strategy is a port, with a reference implementation that judges it
 """
 body = """
 
@@ -169,7 +169,7 @@ body = """
 
 [["docs/adr/2026-12-24-201728-zpkg-preserve-actionable-failures-across-test-runner-formats.md"]]
 heading = """
-# ADR zpkg: Preserve actionable failures across test runner formats
+# ADR chrysopoet/condenser/zpkg: Preserve actionable failures across test runner formats
 """
 body = """
 

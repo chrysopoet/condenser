@@ -1,5 +1,5 @@
 area = "design"
-needs = ["bgkf"]
+needs = ["chrysopoet/condenser/bgkf"]
 
 [[claim]]
 id = "c1"

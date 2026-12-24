@@ -1,4 +1,4 @@
-# ADR xwv3: The condensing strategy is a port, with a reference implementation that judges it
+# ADR chrysopoet/condenser/xwv3: The condensing strategy is a port, with a reference implementation that judges it
 
 ## Context
 
