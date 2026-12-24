@@ -1,5 +1,10 @@
 # ---- goals
 
+[[goal]]
+id = "failure-retention"
+title = "Preserve actionable failures across test runner formats"
+adr = "zpkg"
+
 # ---- next
 
 [[item]]
@@ -7,6 +12,7 @@ id = "more-formats"
 horizon = "next"
 title = "Rules and fixtures for more test runners and build tools"
 adr = ["bgkf"]
+delivers = ["zpkg/c1"]
 design = '''
 Keep the existing Go test rules and labelled fixtures. Cargo nextest currently uses cargo-test rules. Check real failing nextest output against a labelled fixture and add rules only for gaps. Cover pytest, common Node test runners, tsc and C compilers in order of measured caller output share. Label failures by hand and drop only lines whose structure proves they passed or carry no result. Update ADR bgkf’s format table when the rules change.
 '''

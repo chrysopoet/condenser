@@ -11,7 +11,8 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ## Goals
 
-No goal recorded.
+- **Current** · `failure-retention` Preserve actionable failures across test runner formats
+  - [ ] `zpkg/c1` Nextest and Go fixtures retain every labelled failure and source location while removing repeated passing output.
 
 ## Plan
 
