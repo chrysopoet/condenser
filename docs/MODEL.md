@@ -18,15 +18,15 @@ Inspect a solution with `cr8ctl model show adr:ID`. Revise its Decision section 
 
 ### Next
 
-- `more-formats` Rules and fixtures for more test runners and build tools · ready
+- `chrysopoet/condenser/more-formats` Rules and fixtures for more test runners and build tools · ready
 
 ### Later
 
-- `pinned-condense-evaluation` A pinned evaluation of the condense port on the labelled fixtures
-- `compounder-evidence` Preserve diagnostic evidence when reducing tool output
-- `diagnostic-lineage` Keep a diagnostic traceable from raw output through a compact page
-- `schema-pages` Page structured tool results without losing the underlying answer
-- `verify-linux-windows` Run the tests on a real Linux and a real Windows machine
+- `chrysopoet/condenser/pinned-condense-evaluation` A pinned evaluation of the condense port on the labelled fixtures
+- `chrysopoet/condenser/compounder-evidence` Preserve diagnostic evidence when reducing tool output
+- `chrysopoet/condenser/diagnostic-lineage` Keep a diagnostic traceable from raw output through a compact page
+- `chrysopoet/condenser/schema-pages` Page structured tool results without losing the underlying answer
+- `chrysopoet/condenser/verify-linux-windows` Run the tests on a real Linux and a real Windows machine
 
 ## Decisions
 
