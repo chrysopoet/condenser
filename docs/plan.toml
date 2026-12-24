@@ -8,19 +8,19 @@ horizon = "next"
 title = "Rules and fixtures for more test runners and build tools"
 adr = ["bgkf"]
 design = '''
-Today the rules know cargo, cargo test and grep; every other output is fitted by the budget alone. Add a format, with real failing output as a fixture and its failures labelled by hand, for each of pytest, go test, cargo nextest, the common Node test runners, tsc and C compilers, in the order a caller's measured share of output puts them. Each format's rules drop only lines whose structure says they passed or carry no result; ADR bgkf's format table is rewritten in place.
+Keep the existing Go test rules and labelled fixtures. Cargo nextest currently uses cargo-test rules. Check real failing nextest output against a labelled fixture and add rules only for gaps. Cover pytest, common Node test runners, tsc and C compilers in order of measured caller output share. Label failures by hand and drop only lines whose structure proves they passed or carry no result. Update ADR bgkf’s format table when the rules change.
 '''
+
+# ---- later
 
 [[item]]
 id = "pinned-condense-evaluation"
-horizon = "next"
+horizon = "later"
 title = "A pinned evaluation of the condense port on the labelled fixtures"
 adr = ["xwv3"]
 design = '''
 The condense port has one shipping strategy, so docs/ports.toml says chooses = false. When a second strategy is proposed, pin the labelled fixtures as the dataset, record failures kept, characters out and time per strategy with ledgerbook, judge the swap with ledgerbook compare, and set chooses and evaluation in docs/ports.toml in the same change.
 '''
-
-# ---- later
 
 [[item]]
 id = "compounder-evidence"
