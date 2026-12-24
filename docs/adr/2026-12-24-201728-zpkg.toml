@@ -1,0 +1,5 @@
+area = "quality"
+
+[[claim]]
+id = "c1"
+text = "Nextest and Go fixtures retain every labelled failure and source location while removing repeated passing output."
