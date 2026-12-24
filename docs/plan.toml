@@ -1,3 +1,5 @@
+namespace = "chrysopoet/condenser"
+
 # ---- goals
 
 [[goal]]
@@ -8,7 +10,7 @@ adr = "zpkg"
 # ---- next
 
 [[item]]
-id = "more-formats"
+id = "chrysopoet/condenser/more-formats"
 horizon = "next"
 title = "Rules and fixtures for more test runners and build tools"
 adr = ["bgkf"]
@@ -20,7 +22,7 @@ Keep the existing Go test rules and labelled fixtures. Cargo nextest currently u
 # ---- later
 
 [[item]]
-id = "pinned-condense-evaluation"
+id = "chrysopoet/condenser/pinned-condense-evaluation"
 horizon = "later"
 title = "A pinned evaluation of the condense port on the labelled fixtures"
 adr = ["xwv3"]
@@ -29,7 +31,7 @@ The condense port has one shipping strategy, so docs/ports.toml says chooses = f
 '''
 
 [[item]]
-id = "compounder-evidence"
+id = "chrysopoet/condenser/compounder-evidence"
 horizon = "later"
 title = "Preserve diagnostic evidence when reducing tool output"
 design = '''
@@ -37,7 +39,7 @@ Project a large failed check into bounded locations, messages and coverage flags
 '''
 
 [[item]]
-id = "diagnostic-lineage"
+id = "chrysopoet/condenser/diagnostic-lineage"
 horizon = "later"
 title = "Keep a diagnostic traceable from raw output through a compact page"
 design = '''
@@ -45,7 +47,7 @@ Associate each retained diagnostic with an opaque origin, revision and complete 
 '''
 
 [[item]]
-id = "schema-pages"
+id = "chrysopoet/condenser/schema-pages"
 horizon = "later"
 title = "Page structured tool results without losing the underlying answer"
 design = '''
@@ -53,7 +55,7 @@ Reduce a large directory listing and nested diagnostics to typed counts and expa
 '''
 
 [[item]]
-id = "verify-linux-windows"
+id = "chrysopoet/condenser/verify-linux-windows"
 horizon = "later"
 title = "Run the tests on a real Linux and a real Windows machine"
 adr = ["bgkf"]
