@@ -1,4 +1,4 @@
-# ADR bgkf: condenser: exact format rules and a character budget that never drops a failure
+# ADR chrysopoet/condenser/bgkf: condenser: exact format rules and a character budget that never drops a failure
 
 ## Context
 
