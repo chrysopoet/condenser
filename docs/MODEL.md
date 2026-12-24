@@ -33,6 +33,8 @@ No goal recorded.
   > ### What it is
 - [`xwv3` The condensing strategy is a port, with a reference implementation that judges it](adr/2026-12-17-163029-xwv3-the-condensing-strategy-is-a-port-with-a-reference-implement.md#decision)
   > The condensing strategy is a port in the core crate:
+- [`zpkg` Preserve actionable failures across test runner formats](adr/2026-12-24-201728-zpkg-preserve-actionable-failures-across-test-runner-formats.md#decision)
+  > Judge format rules against labelled transcripts with a shared set of required facts.
 
 ## Reference
 
