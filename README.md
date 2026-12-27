@@ -30,6 +30,13 @@ revision on every rebuild. To retrieve an original, pass the current
 stream identity, its full ordered records and a live access check to
 `Locator::resolve`. The caller owns the mapping and access policy.
 
+For directory listings or nested diagnostics use `pages::Listing` with
+authorized entries in original order. Give children the absolute index
+of their parent. The summary counts each kind and points to the first
+error even outside the first page. Expand the continuation against the
+current stream, updating its revision whenever content or visibility
+changes. Page size bounds records, not the length of an individual field.
+
 ## Quick start
 
 ### Install
