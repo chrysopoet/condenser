@@ -33,6 +33,7 @@
 
 mod budget;
 mod condense;
+pub mod evidence;
 mod failure;
 mod format;
 mod port;
