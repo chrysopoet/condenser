@@ -1,0 +1,30 @@
+
+ RUN  v5.1.2 .
+
+ ❯ calc.test.js (2 tests | 1 failed) 4ms
+   × subtracts 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  calc.test.js > subtracts
+AssertionError: expected 4 to be 5 // Object.is equality
+
+- Expected
++ Received
+
+- 5
++ 4
+
+ ❯ calc.test.js:2:39
+      1| test("adds", () => expect(2 + 2).toBe(4));
+      2| test("subtracts", () => expect(7 - 3).toBe(5));
+       |                                       ^
+      3|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  01:22:52
+   Duration  113ms (transform 44%, import 22%, tests 21%, worker 12%)

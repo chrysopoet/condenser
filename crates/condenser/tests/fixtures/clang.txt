@@ -1,0 +1,4 @@
+calc.c:1:27: error: use of undeclared identifier 'missing'
+    1 | int answer(void) { return missing; }
+      |                           ^~~~~~~
+1 error generated.

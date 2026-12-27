@@ -86,6 +86,7 @@ pub fn condense(output: &str, options: &Options) -> Condensed {
     }
     let (lines, dropped_by_rules) = apply(options.format, &input);
     let fitted = fit(
+        options.format,
         lines,
         options.budget,
         options.full_output.as_deref(),
@@ -122,6 +123,7 @@ pub(crate) fn rules_note(format: Format, dropped: usize) -> String {
             "go's module download lines, passing and skipped tests with their output, passing and empty packages, blank lines"
         }
         Format::Plain => "repeated lines and extra blank lines",
+        Format::Runner => "passing test verdicts and extra blank lines",
         // These formats drop no line, so they have no note.
         Format::Grep | Format::Exact | Format::File => "lines",
     };

@@ -1,0 +1,6 @@
+test_calc.py::test_subtract FAILED                                       [100%]
+________________________________ test_subtract _________________________________
+>   def test_subtract(): assert 7 - 3 == 5
+E   assert (7 - 3) == 5
+test_calc.py:2: AssertionError
+FAILED test_calc.py::test_subtract - assert (7 - 3) == 5

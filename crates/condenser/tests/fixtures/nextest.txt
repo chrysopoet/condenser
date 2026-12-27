@@ -1,0 +1,32 @@
+   Compiling sample v0.1.0 (.)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+────────────
+ Nextest run ID 29d6e4fa-2a41-4142-84b3-932e335aa2f6 with nextest profile: default
+    Starting 3 tests across 1 binary
+        PASS [   0.018s] (1/3) sample adds
+        FAIL [   0.022s] (2/3) sample subtracts
+  stdout ───
+
+    running 1 test
+    test subtracts ... FAILED
+
+    failures:
+
+    failures:
+        subtracts
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'subtracts' (117859362) panicked at src/lib.rs:3:26:
+    assertion `left == right` failed
+      left: 4
+     right: 5
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   0.026s] (3/3) sample checks
+────────────
+     Summary [   0.027s] 3 tests run: 2 passed, 1 failed, 0 skipped
+        FAIL [   0.022s] (2/3) sample subtracts
+error: test run failed
