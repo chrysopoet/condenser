@@ -16,14 +16,6 @@ The condense port has one shipping strategy, so docs/ports.toml says chooses = f
 '''
 
 [[item]]
-id = "chrysopoet/condenser/schema-pages"
-horizon = "later"
-title = "Page structured tool results without losing the underlying answer"
-design = '''
-Reduce a large directory listing and nested diagnostics to typed counts and expandable pages. Verify every expanded page against the original stream. Retain the distinguishing error, flag truncation and expire cursors after changes.
-'''
-
-[[item]]
 id = "chrysopoet/condenser/verify-linux-windows"
 horizon = "later"
 title = "Run the tests on a real Linux and a real Windows machine"

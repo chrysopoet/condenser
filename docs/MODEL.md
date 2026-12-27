@@ -18,7 +18,6 @@ No goal recorded.
 ### Later
 
 - `chrysopoet/condenser/pinned-condense-evaluation` A pinned evaluation of the condense port on the labelled fixtures
-- `chrysopoet/condenser/schema-pages` Page structured tool results without losing the underlying answer
 - `chrysopoet/condenser/verify-linux-windows` Run the tests on a real Linux and a real Windows machine
 
 ## Decisions
