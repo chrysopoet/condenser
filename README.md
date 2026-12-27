@@ -17,6 +17,26 @@ Stage: incubating.
 
 [The core](crates/condenser/README.md) detects the format from the command line, applies that format's rules (cargo's status lines, Go's module downloads, passing tests, a file name repeated over search results), then fits what is left in a budget of characters: the head and the tail, and every failure with its block. It reads no file and runs nothing; [the command](crates/condenser-cli/README.md) reads standard input and prints the result.
 
+### Structured evidence for library callers
+
+`condenser::evidence::project` takes authorized, decoded diagnostics from
+one ordered stream. Supply a selection predicate, a record limit and a byte
+limit per field. Check excluded and omitted counts and each message's
+truncation flag. Overlong locations are omitted to avoid ambiguous paths.
+This optional view leaves the pipe filter unchanged.
+
+Log only the locator. Assign distinct opaque origins and advance the
+revision on every rebuild. To retrieve an original, pass the current
+stream identity, its full ordered records and a live access check to
+`Locator::resolve`. The caller owns the mapping and access policy.
+
+For directory listings or nested diagnostics use `pages::Listing` with
+authorized entries in original order. Give children the absolute index
+of their parent. The summary counts each kind and points to the first
+error even outside the first page. Expand the continuation against the
+current stream, updating its revision whenever content or visibility
+changes. Page size bounds records, not the length of an individual field.
+
 ## Quick start
 
 ### Install

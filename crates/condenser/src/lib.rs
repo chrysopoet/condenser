@@ -33,8 +33,10 @@
 
 mod budget;
 mod condense;
+pub mod evidence;
 mod failure;
 mod format;
+pub mod pages;
 mod port;
 mod rules;
 mod stream;
