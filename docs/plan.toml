@@ -16,14 +16,6 @@ The condense port has one shipping strategy, so docs/ports.toml says chooses = f
 '''
 
 [[item]]
-id = "chrysopoet/condenser/diagnostic-lineage"
-horizon = "later"
-title = "Keep a diagnostic traceable from raw output through a compact page"
-design = '''
-Associate each retained diagnostic with an opaque origin, revision and complete or truncated status. Resolve the original under current access. Include byte-identical fragments from different files and a stale page after rebuild. The caller must distinguish them without revealing source in logs.
-'''
-
-[[item]]
 id = "chrysopoet/condenser/schema-pages"
 horizon = "later"
 title = "Page structured tool results without losing the underlying answer"
