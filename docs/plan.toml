@@ -16,14 +16,6 @@ The condense port has one shipping strategy, so docs/ports.toml says chooses = f
 '''
 
 [[item]]
-id = "chrysopoet/condenser/compounder-evidence"
-horizon = "later"
-title = "Preserve diagnostic evidence when reducing tool output"
-design = '''
-Project a large failed check into bounded locations, messages and coverage flags. Let the caller select the relevant output. Verify the first causal failure survives reduction and mark omitted evidence explicitly. Exercise this optional adapter with a fixture for the Chrysopoet compounder-evidence comparison.
-'''
-
-[[item]]
 id = "chrysopoet/condenser/diagnostic-lineage"
 horizon = "later"
 title = "Keep a diagnostic traceable from raw output through a compact page"
