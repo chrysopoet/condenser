@@ -60,6 +60,7 @@ pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
         }),
         Format::Go => drop_lines(lines, is_go_noise),
         Format::GoTest => go_test(lines.collect()),
+        Format::Runner => drop_lines(lines, is_passing_verdict),
         Format::Grep => (group_by_file(lines.collect()), 0),
         Format::Plain => general(lines),
         Format::Exact | Format::File => (unchanged.collect(), 0),
@@ -278,8 +279,28 @@ pub(crate) fn is_backtrace_hint(line: &str) -> bool {
     line.trim() == "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
 }
 
-/// A line of a test run that carries no decision: a test that passed or was ignored, the count
-/// of tests about to run, and the summary of a binary that had no tests.
+/// Only drop complete TAP success records and verbose pytest passes with a progress counter.
+pub(crate) fn is_passing_verdict(line: &str) -> bool {
+    let line = line.trim();
+    if is_failure(line) {
+        return false;
+    }
+    if let Some((number, name)) = line.strip_prefix("ok ").and_then(|s| s.split_once(" - ")) {
+        return number.parse::<u64>().is_ok() && !name.is_empty() && !name.contains('#');
+    }
+    let Some((test, progress)) = line.rsplit_once(" PASSED ") else {
+        return false;
+    };
+    test.contains(".py::")
+        && progress
+            .trim()
+            .strip_prefix('[')
+            .and_then(|s| s.strip_suffix("%]"))
+            .and_then(|s| s.trim().parse::<u8>().ok())
+            .is_some_and(|n| n <= 100)
+}
+
+/// A passing or ignored test, test count, passing summary or progress line.
 pub(crate) fn is_test_noise(line: &str) -> bool {
     let line = line.trim_end();
     if line.starts_with("test result: ") {
@@ -298,8 +319,17 @@ pub(crate) fn is_test_noise(line: &str) -> bool {
         return count.is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
     }
     // nextest: `        PASS [   0.004s] app parse::reads_a_line`.
-    if line.trim_start().starts_with("PASS [") {
-        return true;
+    if let Some((duration, test)) = line
+        .trim_start()
+        .strip_prefix("PASS [")
+        .and_then(|s| s.split_once("s] "))
+    {
+        return duration
+            .trim()
+            .parse::<f64>()
+            .is_ok_and(|seconds| seconds.is_finite() && seconds >= 0.0)
+            && test.split_whitespace().count() >= 2
+            && !is_failure(line);
     }
     is_progress_dots(line)
 }

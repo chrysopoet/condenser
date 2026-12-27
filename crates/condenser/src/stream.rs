@@ -5,7 +5,7 @@ use std::io::{self, BufRead};
 use crate::budget::{cut, marker, FAILURE_CONTEXT};
 use crate::condense::rules_note;
 use crate::rules::{self, Line};
-use crate::{is_failure, Condensed, Format, Options};
+use crate::{Condensed, Format, Options};
 
 /// Output and accounting for a decoded byte stream.
 #[derive(Debug)]
@@ -128,6 +128,7 @@ impl<'a> Filter<'a> {
             Format::Go => rules::is_go_noise(s),
             Format::GoTest => rules::is_go_noise(s) || rules::is_go_test_noise(s),
             Format::Plain => self.previous.as_ref() == Some(s),
+            Format::Runner => rules::is_passing_verdict(s),
             _ => false,
         };
         if skip
@@ -234,7 +235,7 @@ impl<'a> Window<'a> {
         if line.text.trim().is_empty() {
             self.following = 0;
         }
-        let failure = is_failure(&line.text);
+        let failure = crate::failure::protected(self.options.format, &line.text);
         let protected = failure || self.following > 0;
         if failure {
             for p in self.queue.iter_mut().rev().take(FAILURE_CONTEXT) {

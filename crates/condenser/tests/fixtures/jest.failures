@@ -1,0 +1,8 @@
+FAIL ./calc.test.js
+  ● subtracts
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 5
+    Received: 4
+    > 2 | test("subtracts", () => expect(7 - 3).toBe(5));
+        |                                       ^
+      at Object.toBe (calc.test.js:2:39)

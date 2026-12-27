@@ -1,7 +1,7 @@
 //! The budget: fits the lines in a number of characters, keeping the head, the tail and every
 //! failure with the lines around it.
 
-use crate::failure::is_failure;
+use crate::failure::protected;
 use crate::rules::Line;
 
 /// The most lines kept on each side of a failure line, up to the first blank line.
@@ -24,6 +24,7 @@ fn size(line: &Line) -> usize {
 /// lines becomes one marker. A first or last line longer than its half is cut inside the line,
 /// unless it is a failure or next to one. Markers number lines from `first_line`.
 pub(crate) fn fit(
+    format: crate::Format,
     lines: Vec<Line>,
     budget: usize,
     full_output: Option<&str>,
@@ -40,7 +41,7 @@ pub(crate) fn fit(
     let mut keep = vec![false; n];
     let mut text: Vec<Option<String>> = vec![None; n];
 
-    for i in (0..n).filter(|&i| is_failure(&lines[i].text)) {
+    for i in (0..n).filter(|&i| protected(format, &lines[i].text)) {
         keep[i] = true;
         let mut j = i;
         while j > 0 && i - j < FAILURE_CONTEXT && !lines[j - 1].text.trim().is_empty() {

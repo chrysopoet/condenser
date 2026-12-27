@@ -1,0 +1,20 @@
+FAIL ./calc.test.js
+  ● subtracts
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 5
+    Received: 4
+
+      1 | test("adds", () => expect(2 + 2).toBe(4));
+    > 2 | test("subtracts", () => expect(7 - 3).toBe(5));
+        |                                       ^
+      3 |
+
+      at Object.toBe (calc.test.js:2:39)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 1 passed, 2 total
+Snapshots:   0 total
+Time:        0.134 s
+Ran all test suites matching calc.test.js.

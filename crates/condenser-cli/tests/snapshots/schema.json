@@ -56,6 +56,10 @@
           "description": "a Go test run: drops go's module download lines, the tests that passed or were skipped with their output, and passing package summaries"
         },
         {
+          "const": "runner",
+          "description": "pytest and JavaScript tests: drops passing pytest and TAP verdicts"
+        },
+        {
           "const": "grep",
           "description": "search results (grep -n, rg -n): writes a file name once above its matching lines"
         },

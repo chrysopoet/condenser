@@ -7,9 +7,57 @@ pub fn is_failure(line: &str) -> bool {
     let trimmed = line.trim_end();
     diagnostic(trimmed)
         || go(trimmed)
-        || test_verdict(trimmed)
+        || test_verdict(trimmed.trim_start())
+        || compiler(trimmed)
         || traceback(trimmed)
         || shell(trimmed)
+}
+
+/// Preserve detached parts of a runner's report, even across blank lines.
+pub(crate) fn protected(format: crate::Format, line: &str) -> bool {
+    if is_failure(line) {
+        return true;
+    }
+    if format != crate::Format::Runner {
+        return false;
+    }
+    let text = line.trim();
+    text.starts_with("E   ")
+        || text.starts_with("___") && text.ends_with("___")
+        || text.contains(".py::") && text.contains(" FAILED")
+        || text.contains(".py:") && text.contains("Error")
+        || text.starts_with("expect(")
+        || text.starts_with("Expected:")
+        || text.starts_with("Received:")
+        || text.starts_with("at ") && text.contains(':')
+        || text.starts_with("> ") && text.contains('|')
+        || text.starts_with("❯ ")
+        || text.starts_with("× ")
+        || text.starts_with("- ")
+        || text.starts_with("+ ")
+        || text.starts_with("code: 'ERR_")
+        || text.contains(" !== ")
+}
+
+/// TypeScript error codes, or a compiler diagnostic with a numeric source position.
+fn compiler(line: &str) -> bool {
+    if let Some((_, rest)) = line.split_once("error TS") {
+        if rest
+            .split_once(':')
+            .is_some_and(|(code, _)| is_digits(code))
+        {
+            return true;
+        }
+    }
+    [": error:", ": fatal error:", ": warning:", ": note:"]
+        .iter()
+        .any(|marker| {
+            line.split_once(marker).is_some_and(|(position, _)| {
+                position
+                    .rsplit_once(':')
+                    .is_some_and(|(path, number)| !path.is_empty() && is_digits(number))
+            })
+        })
 }
 
 /// A Go failure: a compiler, vet or linter diagnostic `path.go:12:3: message` at the start of a

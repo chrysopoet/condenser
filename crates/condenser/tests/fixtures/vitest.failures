@@ -1,0 +1,10 @@
+   × subtracts 2ms
+ FAIL  calc.test.js > subtracts
+AssertionError: expected 4 to be 5 // Object.is equality
+- Expected
++ Received
+- 5
++ 4
+ ❯ calc.test.js:2:39
+      2| test("subtracts", () => expect(7 - 3).toBe(5));
+       |                                       ^

@@ -6,8 +6,18 @@ use std::path::Path;
 
 use condenser::{condense, detect, Options};
 
+// Recorded on small local examples with nextest 0.9.154, pytest 8.4.2, Node 26.15,
+// Jest 30.5, Vitest 5.1, TypeScript 7.1 and Apple clang 21. Scratch paths are relative
+// and whitespace-only lines are empty. No runner installation is needed for replay.
 /// Each fixture and the command line that printed it.
-const FIXTURES: [(&str, &str); 14] = [
+const FIXTURES: [(&str, &str); 21] = [
+    ("nextest", "cargo nextest run --status-level pass"),
+    ("pytest", "pytest -v test_calc.py"),
+    ("node", "node --test --test-reporter=tap node.js"),
+    ("jest", "jest --runInBand calc.test.js"),
+    ("vitest", "vitest run --globals calc.test.js"),
+    ("tsc", "tsc --noEmit --skipLibCheck calc.ts"),
+    ("clang", "clang -fsyntax-only calc.c"),
     ("go-test", "go test ./..."),
     ("go-test-v", "go test -v ./..."),
     ("go-build", "go build ./..."),
@@ -32,6 +42,53 @@ fn read(name: &str) -> String {
         .join("tests/fixtures")
         .join(name);
     fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
+}
+
+#[test]
+fn incomplete_pass_records_and_tap_directives_are_kept() {
+    let text = "ok 1 - case # TODO still broken\nnot ok 2 - bad\na.py::test PASSED [oops]\n";
+    assert_eq!(
+        condense(text, &Options::new(detect("node --test"))).text,
+        text
+    );
+    let log = "PASS [missing duration] this was a log line\n";
+    assert_eq!(
+        condense(log, &Options::new(detect("cargo nextest run"))).text,
+        log
+    );
+}
+
+#[test]
+fn labelled_diagnostics_survive_even_a_zero_budget_in_both_paths() {
+    for (name, command) in FIXTURES {
+        if name == "grep" {
+            continue;
+        }
+        let input = read(&format!("{name}.txt"));
+        let labels = read(&format!("{name}.failures"));
+        let options = Options::new(detect(command)).with_budget(0);
+        let batch = condense(&input, &options);
+        let stream = condenser::condense_reader(input.as_bytes(), &options).unwrap();
+        assert_eq!(stream.output, batch, "{name}");
+        for line in labels.lines() {
+            assert!(input.lines().any(|s| s == line), "bad label {name}: {line}");
+            assert!(
+                batch.text.lines().any(|s| s == line),
+                "{name}: lost {line:?}"
+            );
+        }
+        let full = condense(&input, &Options::new(detect(command)));
+        let gone = match name {
+            "nextest" => "PASS [",
+            "go-test" => "ok  \t",
+            "go-test-v" => "--- PASS:",
+            "pytest" => "::test_add PASSED",
+            "node" => "ok 1 - adds",
+            _ => continue,
+        };
+        assert!(input.contains(gone), "{name} lacks a passing case");
+        assert!(!full.text.contains(gone), "{name}: retained {gone}");
+    }
 }
 
 #[test]

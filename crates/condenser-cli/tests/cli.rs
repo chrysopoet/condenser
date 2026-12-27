@@ -249,7 +249,7 @@ fn a_wrong_request_is_refused_with_exit_2_and_its_code() {
     assert_eq!(text.status.code(), Some(2));
     assert_eq!(
         stderr(&text),
-        "condenser: no format is named 'nonsense'; the formats are cargo, cargo-test, go, go-test, grep, exact, file, plain\n"
+        "condenser: no format is named 'nonsense'; the formats are cargo, cargo-test, go, go-test, runner, grep, exact, file, plain\n"
     );
 }
 

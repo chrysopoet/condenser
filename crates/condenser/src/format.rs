@@ -14,6 +14,8 @@ pub enum Format {
     /// A Go test run: `go test`. Module download lines, tests that passed or were skipped (with
     /// their output under `-v`), passing package summaries and packages with no tests are dropped.
     GoTest,
+    /// Pytest and JavaScript test runners with structured test verdicts.
+    Runner,
     /// Search results as `grep -n` and `rg -n` print them: a file name written on many lines in a
     /// row is written once above them.
     Grep,
@@ -29,11 +31,12 @@ pub enum Format {
 
 impl Format {
     /// Every format, in the order help and the schema list them.
-    pub const ALL: [Format; 8] = [
+    pub const ALL: [Format; 9] = [
         Format::Cargo,
         Format::CargoTest,
         Format::Go,
         Format::GoTest,
+        Format::Runner,
         Format::Grep,
         Format::Exact,
         Format::File,
@@ -47,6 +50,7 @@ impl Format {
             Format::CargoTest => "cargo-test",
             Format::Go => "go",
             Format::GoTest => "go-test",
+            Format::Runner => "runner",
             Format::Grep => "grep",
             Format::Exact => "exact",
             Format::File => "file",
@@ -62,6 +66,7 @@ impl Format {
                 "a Rust test run: drops cargo's status, count and hint lines and the tests that passed or were ignored"
             }
             Format::Go => "a Go build: drops go's module download lines",
+            Format::Runner => "pytest and JavaScript tests: drops passing pytest and TAP verdicts",
             Format::GoTest => {
                 "a Go test run: drops go's module download lines, the tests that passed or were skipped with their output, and passing package summaries"
             }
@@ -102,6 +107,12 @@ pub fn detect(command: &str) -> Format {
     };
     let program = program.rsplit('/').next().unwrap_or(program);
     match program {
+        "pytest" | "py.test" | "jest" | "vitest" => Format::Runner,
+        "python" | "python3" if words.next() == Some("-m") && words.next() == Some("pytest") => {
+            Format::Runner
+        }
+        "node" if words.next() == Some("--test") => Format::Runner,
+        "npx" if matches!(words.next(), Some("jest" | "vitest")) => Format::Runner,
         "cargo" => {
             let subcommand = words.find(|word| !word.starts_with('-') && !word.starts_with('+'));
             match subcommand {
