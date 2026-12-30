@@ -1,0 +1,5 @@
+date = "2026-12-17"
+rev = "b38673fad2e16d606ec223f7cf2c18d889eff2b8"
+claim = "chrysopoet/condenser/xwv3/c3"
+check = "test crates/condenser-testkit/tests/contract.rs::the_contract_catches_a_strategy_that_loses_a_failure"
+status = "pass"

@@ -1,4 +1,73 @@
-# ADR chrysopoet/condenser/bgkf: condenser: exact format rules and a character budget that never drops a failure
++++
+id = "chrysopoet/condenser/bgkf"
+area = "product"
+
+[[claim]]
+id = "c1"
+text = "Every hand-labelled failure line in real output of failing builds, tests and tools survives a budget smaller than one failure block"
+check = "test crates/condenser/tests/fixtures.rs::every_labelled_failure_line_survives_a_small_budget"
+
+[[claim]]
+id = "c2"
+text = "For generated output of every format and budget, every failure line is kept"
+check = "test crates/condenser/tests/properties.rs::every_failure_line_is_kept"
+
+[[claim]]
+id = "c3"
+text = "For generated output of every format and budget, condensing never panics and the counts add up"
+check = "test crates/condenser/tests/properties.rs::never_panics_and_counts_add_up"
+
+[[claim]]
+id = "c4"
+text = "Exact output, and plain output within the budget, are returned unchanged"
+check = "test crates/condenser/tests/properties.rs::exact_and_small_plain_output_are_unchanged"
+
+[[claim]]
+id = "c5"
+text = "The rules cut a real failing test run to its failures"
+check = "test crates/condenser/tests/fixtures.rs::the_rules_cut_a_failing_test_run_to_its_failures"
+
+[[claim]]
+id = "c6"
+text = "Grouped search results give back every line"
+check = "test crates/condenser/tests/fixtures.rs::grouped_search_results_give_back_every_line"
+
+[[claim]]
+id = "c7"
+text = "Each command line has its format, read from its last pipeline stage"
+check = "test crates/condenser/tests/detect.rs::each_command_line_has_its_format"
+
+[[claim]]
+id = "c8"
+text = "The schema lists every output and error code, and matches its snapshot"
+check = "test crates/condenser-cli/tests/cli.rs::the_schema_lists_every_output_and_error_code_and_matches_its_snapshot"
+
+[[claim]]
+id = "c9"
+text = "The budget comes from the flag, then the environment, then the default"
+check = "test crates/condenser-cli/tests/cli.rs::the_budget_comes_from_the_flag_then_the_environment"
+
+[[claim]]
+id = "c10"
+text = "Another program condenses output it ran, through the library alone, and finds every failure"
+check = "test crates/condenser-consumer/tests/consumer.rs::a_program_condenses_what_it_ran_and_finds_every_failure"
+
+[[claim]]
+id = "c11"
+text = "Each crate depends only on its allowed crates"
+check = "test crates/condenser-cli/tests/architecture.rs::every_condenser_crate_depends_only_on_its_allowed_crates"
+
+[[claim]]
+id = "c12"
+text = "Among the progress lines of cargo test -q, a line with any character other than a dot, a space or a count is kept"
+check = "test crates/condenser/tests/properties.rs::a_progress_like_line_with_another_character_is_kept"
+
+[[claim]]
+id = "c13"
+text = "The rules cut a real failing go test run, plain and under -v, to its failing tests and packages"
+check = "test crates/condenser/tests/fixtures.rs::the_rules_cut_a_failing_go_test_run_to_its_failures"
++++
+# condenser: exact format rules and a character budget that never drops a failure
 
 ## Context
 
@@ -13,7 +82,7 @@ A build, a test run or a search can print thousands of lines. A reader with litt
 
 What none of them states is a rule that a failure survives: a filter either knows a command or it truncates. condenser is built for that advantage: **a failure is never dropped, whatever the output and the budget,** shown by tests on real failing output and on generated output. Its saving for a given caller is that caller's measurement.
 
-## Decision
+## Current State
 
 ### What it is
 

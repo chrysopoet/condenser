@@ -1,6 +1,0 @@
-area = "quality"
-
-[[claim]]
-id = "c1"
-text = "Nextest and Go fixtures retain every labelled failure and source location while removing repeated passing output."
-check = "test crates/condenser/tests/fixtures.rs::labelled_diagnostics_survive_even_a_zero_budget_in_both_paths"

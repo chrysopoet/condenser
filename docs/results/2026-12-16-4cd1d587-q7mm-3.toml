@@ -1,0 +1,5 @@
+date = "2026-12-16"
+rev = "4cd1d5874cd9d4fda470d47ac903fc53227c8d8e"
+claim = "chrysopoet/condenser/bgkf/c3"
+check = "test crates/condenser/tests/properties.rs::never_panics_and_counts_add_up"
+status = "pass"
