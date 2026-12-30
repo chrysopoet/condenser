@@ -2,9 +2,9 @@
 
 Pipe filter. Cuts a command's output to what a reader with little room needs, such as an AI model: drops known noise, keeps every failure, and fits the rest in a budget.
 
-Part of the [chrysopoet](https://github.com/chrysopoet) family.
+Part of the [chrysopoet](https://github.com/chrysopoet) family. See runnable recipes in [chrysopoet/examples](https://github.com/chrysopoet/examples).
 
-Stage: incubating.
+Stage: public.
 
 ## Why condenser
 
@@ -46,7 +46,7 @@ You need Rust 1.89 or newer, with `cargo`. Its behaviour is verified on macOS. L
 ```sh
 git clone https://github.com/chrysopoet/condenser
 cd condenser
-cargo install --path crates/condenser-cli    # puts `condenser` on your PATH
+cargo install --locked --path crates/condenser-cli    # puts `condenser` on your PATH
 ```
 
 ### Use
@@ -73,3 +73,5 @@ For a known command, name it so its rules apply: `go test ./... 2>&1 | condenser
 - **Crates:** each has its own README in [`crates/`](crates/): [core](crates/condenser/README.md), [command](crates/condenser-cli/README.md), [consumer test](crates/condenser-consumer/README.md), [testkit](crates/condenser-testkit/README.md).
 
 ## License
+
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

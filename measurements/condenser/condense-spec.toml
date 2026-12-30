@@ -1,0 +1,25 @@
+# What condenser would save on the output of shell commands, against the cost as recorded
+# (ADR 55rb). One run per recorded session of this repository with at least 20 replies, for
+# each budget. replay shrinks each shell result by the share condenser drops from its text and
+# re-prices the session; it does not model a re-run that a condensed result may cause, so the
+# saving is an upper bound. caps-spec.toml is the same over plain caps, to compare with.
+# Run from the repository's root (with `replay` on PATH or REPLAY_BIN set):
+#   ledgerbook spec run measurements/condenser/condense-spec.toml
+spec = 1
+measurement = "condenser-token-savings"
+group = "{cell}"
+output = "lines"
+timeout = "20m"
+repeat = 1
+
+[[cell]]
+name = "none"
+command = ["sh", "-c", 'replay="${REPLAY_BIN:-replay}"; for f in "$HOME/.claude/projects/$(pwd | tr /. --)"/*.jsonl; do [ -f "$f" ] && [ "$(grep -c "\"type\":\"assistant\"" "$f")" -ge 20 ] && "$replay" "$f" --lever none --measurement condenser-token-savings; done; true']
+
+[[cell]]
+name = "condense4k"
+command = ["sh", "-c", 'replay="${REPLAY_BIN:-replay}"; for f in "$HOME/.claude/projects/$(pwd | tr /. --)"/*.jsonl; do [ -f "$f" ] && [ "$(grep -c "\"type\":\"assistant\"" "$f")" -ge 20 ] && "$replay" "$f" --lever condense4k --measurement condenser-token-savings; done; true']
+
+[[cell]]
+name = "condense8k"
+command = ["sh", "-c", 'replay="${REPLAY_BIN:-replay}"; for f in "$HOME/.claude/projects/$(pwd | tr /. --)"/*.jsonl; do [ -f "$f" ] && [ "$(grep -c "\"type\":\"assistant\"" "$f")" -ge 20 ] && "$replay" "$f" --lever condense8k --measurement condenser-token-savings; done; true']

@@ -1,0 +1,17 @@
+# The comparison of condenser with RTK on the same three commands of a fixture crate (ADR 55rb,
+# claim c4). Each group runs the commands through its own filter and prints one run per command.
+# Run from the repository's root, with RTK on the PATH: ledgerbook spec run measurements/condenser/rtk-spec.toml
+spec = 1
+measurement = "condenser-vs-rtk"
+group = "{cell}"
+output = "lines"
+timeout = "20m"
+repeat = 1
+
+[[cell]]
+name = "rtk"
+command = ["sh", "measurements/condenser/rtk-compare.sh", "rtk"]
+
+[[cell]]
+name = "condenser"
+command = ["sh", "measurements/condenser/rtk-compare.sh", "condenser"]
