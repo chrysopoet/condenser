@@ -1,4 +1,34 @@
-# ADR chrysopoet/condenser/xwv3: The condensing strategy is a port, with a reference implementation that judges it
++++
+id = "chrysopoet/condenser/xwv3"
+area = "design"
+needs = ["chrysopoet/condenser/bgkf"]
+
+[[claim]]
+id = "c1"
+text = "condenser's strategy passes the contract of the condensing port"
+check = "test crates/condenser/tests/contract.rs::the_rules_pass_the_contract"
+
+[[claim]]
+id = "c2"
+text = "The reference implementation passes the same contract"
+check = "test crates/condenser-testkit/tests/contract.rs::the_reference_passes_the_contract"
+
+[[claim]]
+id = "c3"
+text = "The contract catches a strategy that loses a failure line"
+check = "test crates/condenser-testkit/tests/contract.rs::the_contract_catches_a_strategy_that_loses_a_failure"
+
+[[claim]]
+id = "c4"
+text = "The reference keeps every failure line and marks each run of other lines when the output does not fit"
+check = "test crates/condenser-testkit/tests/contract.rs::the_reference_keeps_failures_and_marks_the_rest"
+
+[[claim]]
+id = "c5"
+text = "No crate that ships depends on the testkit, and the testkit depends only on the core"
+check = "test crates/condenser-cli/tests/architecture.rs::every_condenser_crate_depends_only_on_its_allowed_crates"
++++
+# The condensing strategy is a port, with a reference implementation that judges it
 
 ## Context
 
@@ -6,7 +36,7 @@ How condenser cuts an output is an algorithm that measurement may replace: which
 
 A second way already exists in measurement: a plain cap on each result is measured beside condenser's savings in the project's records. And an evaluation can judge one: the fixtures of ADR bgkf, real failing output with its failure lines labelled by hand.
 
-## Decision
+## Current State
 
 The condensing strategy is a port in the core crate:
 

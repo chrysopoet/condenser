@@ -1,0 +1,5 @@
+date = "2026-12-16"
+rev = "b89cd6c11a2a19b5da05a0526fcbac9a4abd27ef"
+claim = "chrysopoet/condenser/xwv3/c5"
+check = "test crates/condenser-cli/tests/architecture.rs::every_condenser_crate_depends_only_on_its_allowed_crates"
+status = "pass"

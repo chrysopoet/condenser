@@ -1,0 +1,5 @@
+date = "2026-12-16"
+rev = "4cd1d5874cd9d4fda470d47ac903fc53227c8d8e"
+claim = "chrysopoet/condenser/bgkf/c4"
+check = "test crates/condenser/tests/properties.rs::exact_and_small_plain_output_are_unchanged"
+status = "pass"

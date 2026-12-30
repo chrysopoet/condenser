@@ -1,0 +1,5 @@
+date = "2026-12-16"
+rev = "4cd1d5874cd9d4fda470d47ac903fc53227c8d8e"
+claim = "chrysopoet/condenser/bgkf/c5"
+check = "test crates/condenser/tests/fixtures.rs::the_rules_cut_a_failing_test_run_to_its_failures"
+status = "pass"
