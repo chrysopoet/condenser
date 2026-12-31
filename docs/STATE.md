@@ -1,6 +1,6 @@
 # State: src
 
-Stage: incubating.
+Stage: public.
 
 ## Architecture
 - `chrysopoet/condenser/bgkf` [product]: condenser: exact format rules and a character budget that never drops a failure — ### What it is
