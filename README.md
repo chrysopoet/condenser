@@ -1,6 +1,6 @@
-# Chrysopoet Filter (`poet-filter`)
+![filter — Rake away the noise. Keep every failure.](docs/banner.png)
 
-<p align="center"><img src="docs/emblem.svg" alt="Chrysopoet Filter" width="84"></p>
+# Chrysopoet Filter (`poet-filter`)
 
 Pipe filter and Rust library that cuts command output to what a reader with little room needs, such as an AI coding agent: drops known noise, keeps every failure, and fits the rest in a budget.
 
