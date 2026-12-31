@@ -1,5 +1,0 @@
-date = "2026-12-17"
-rev = "b38673fad2e16d606ec223f7cf2c18d889eff2b8"
-claim = "chrysopoet/condenser/bgkf/c2"
-check = "test crates/condenser/tests/properties.rs::every_failure_line_is_kept"
-status = "pass"

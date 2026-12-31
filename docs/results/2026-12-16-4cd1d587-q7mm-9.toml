@@ -1,5 +1,0 @@
-date = "2026-12-16"
-rev = "4cd1d5874cd9d4fda470d47ac903fc53227c8d8e"
-claim = "chrysopoet/condenser/bgkf/c9"
-check = "test crates/condenser-cli/tests/cli.rs::the_budget_comes_from_the_flag_then_the_environment"
-status = "pass"

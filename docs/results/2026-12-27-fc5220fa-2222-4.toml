@@ -1,5 +1,5 @@
 date = "2026-12-27"
 rev = "fc5220fab886336af525d5921eb2ccf63c8a4c35"
-claim = "chrysopoet/condenser/bgkf/c3"
+claim = "chrysopoet/condenser/format-and-budget/c3"
 check = "test crates/condenser/tests/properties.rs::never_panics_and_counts_add_up"
 status = "pass"
