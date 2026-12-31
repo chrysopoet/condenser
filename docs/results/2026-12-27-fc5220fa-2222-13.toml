@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "fc5220fab886336af525d5921eb2ccf63c8a4c35"
-claim = "chrysopoet/condenser/condensing-port/c5"
-check = "test crates/condenser-cli/tests/architecture.rs::every_condenser_crate_depends_only_on_its_allowed_crates"
-status = "pass"

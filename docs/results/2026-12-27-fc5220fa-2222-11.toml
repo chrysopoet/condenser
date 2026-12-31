@@ -1,5 +1,0 @@
-date = "2026-12-27"
-rev = "fc5220fab886336af525d5921eb2ccf63c8a4c35"
-claim = "chrysopoet/condenser/format-and-budget/c10"
-check = "test crates/condenser-consumer/tests/consumer.rs::a_program_condenses_what_it_ran_and_finds_every_failure"
-status = "pass"
