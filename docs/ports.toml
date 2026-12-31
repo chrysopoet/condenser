@@ -1,18 +1,18 @@
-# The replaceable ports of condenser: each trait, the contract its implementations pass, and the
+# The replaceable ports of poet-filter: each trait, the contract its implementations pass, and the
 # tests that run it.
 
 [[port]]
 id = "condense"
 title = "Condense a command's output to a budget, keeping every failure (ADR condensing-port)"
-trait = { file = "crates/condenser/src/port.rs", name = "Condenser" }
-contract = { file = "crates/condenser-testkit/src/lib.rs", name = "condense_contract" }
+trait = { file = "crates/poet-filter/src/port.rs", name = "Condenser" }
+contract = { file = "crates/poet-filter-testkit/src/lib.rs", name = "condense_contract" }
 chooses = false
 
 [[port.implementation]]
 name = "Rules"
-test = "crates/condenser/tests/contract.rs"
+test = "crates/poet-filter/tests/contract.rs"
 
 [[port.implementation]]
 name = "Reference"
-test = "crates/condenser-testkit/tests/contract.rs"
+test = "crates/poet-filter-testkit/tests/contract.rs"
 reference = true

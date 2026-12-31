@@ -11,13 +11,13 @@ case "$arm" in plain|condensed) ;; *) echo "usage: task-run.sh plain|condensed" 
 root="$(pwd)"
 budget="0.40"
 model="claude-haiku-5-5"
-manifest="$root/crates/condenser-cli/Cargo.toml"
+manifest="$root/crates/poet-filter-cli/Cargo.toml"
 
 real_cargo="$(command -v cargo)"
 cargo build -q --release --manifest-path "$manifest" 2>/dev/null
 target_dir="$("$real_cargo" metadata --no-deps --format-version 1 --manifest-path "$manifest" \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')"
-condenser_bin="$target_dir/release/condenser"
+condenser_bin="$target_dir/release/poet-filter"
 
 shim="$(mktemp -d)"
 trap 'rm -rf "$shim"' EXIT

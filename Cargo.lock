@@ -190,39 +190,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
 
 [[package]]
-name = "condenser"
-version = "0.1.0"
-dependencies = [
- "condenser-testkit",
- "proptest",
-]
-
-[[package]]
-name = "condenser-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "condenser",
- "jsonschema",
- "serde_json",
-]
-
-[[package]]
-name = "condenser-consumer"
-version = "0.1.0"
-dependencies = [
- "condenser",
-]
-
-[[package]]
-name = "condenser-testkit"
-version = "0.1.0"
-dependencies = [
- "condenser",
- "proptest",
-]
-
-[[package]]
 name = "core_detect"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -514,6 +481,39 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
+
+[[package]]
+name = "poet-filter"
+version = "0.2.0"
+dependencies = [
+ "poet-filter-testkit",
+ "proptest",
+]
+
+[[package]]
+name = "poet-filter-cli"
+version = "0.2.0"
+dependencies = [
+ "clap",
+ "jsonschema",
+ "poet-filter",
+ "serde_json",
+]
+
+[[package]]
+name = "poet-filter-consumer"
+version = "0.2.0"
+dependencies = [
+ "poet-filter",
+]
+
+[[package]]
+name = "poet-filter-testkit"
+version = "0.2.0"
+dependencies = [
+ "poet-filter",
+ "proptest",
+]
 
 [[package]]
 name = "proc-macro2"

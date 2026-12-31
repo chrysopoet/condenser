@@ -1,4 +1,4 @@
 version = 1
-project = "condenser"
+project = "poet-filter"
 product_type = "workspace"
-github = "chrysopoet/condenser"
+github = "chrysopoet/filter"

@@ -11,7 +11,7 @@ root="$(pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-condenser="cargo run -q --release --manifest-path $root/crates/condenser-cli/Cargo.toml --"
+condenser="cargo run -q --release --manifest-path $root/crates/poet-filter-cli/Cargo.toml --"
 
 cd "$work"
 cargo new -q --vcs none fixture

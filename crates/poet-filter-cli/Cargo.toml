@@ -1,0 +1,21 @@
+[package]
+name = "poet-filter-cli"
+description = "The poet-filter command: condenses the output of a command read on standard input."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "poet-filter"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+serde_json.workspace = true
+poet-filter = { path = "../poet-filter" }
+
+[dev-dependencies]
+jsonschema = { version = "0.64", default-features = false }

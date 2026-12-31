@@ -1,18 +1,18 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/condenser",
-    "crates/condenser-consumer",
-    "crates/condenser-cli",
-    "crates/condenser-testkit",
+    "crates/poet-filter",
+    "crates/poet-filter-consumer",
+    "crates/poet-filter-cli",
+    "crates/poet-filter-testkit",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.89"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/chrysopoet/condenser"
+repository = "https://github.com/chrysopoet/filter"
 publish = true
 
 [workspace.dependencies]

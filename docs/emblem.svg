@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect width="128" height="128" rx="24" fill="#111318"/>
+  <rect x="6" y="6" width="116" height="116" rx="19" fill="none" stroke="#d4af37" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Outer condenser jacket -->
+  <rect x="38" y="24" width="52" height="68" rx="14" fill="none" stroke="#d4af37" stroke-width="3"/>
+  <!-- Cooling ports -->
+  <path d="M24 40 H38 M90 76 H104" stroke="#d4af37" stroke-width="3" stroke-linecap="round"/>
+  <!-- Distillation coil -->
+  <path d="M64 14 V30 C64 36 50 36 50 42 C50 48 78 48 78 54 C78 60 50 60 50 66 C50 72 78 72 78 78 C78 84 64 84 64 90 V98"
+        fill="none" stroke="#f0d060" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Condensed golden droplet -->
+  <path d="M64 103 C60 109 58 112 64 115 C70 112 68 109 64 103 Z" fill="#f0d060"/>
+</svg>

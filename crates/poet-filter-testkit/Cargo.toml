@@ -1,0 +1,13 @@
+[package]
+name = "poet-filter-testkit"
+description = "The reference implementation of poet-filter's condensing strategy, and the contract every strategy must pass. For tests; never shipped."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+poet-filter = { path = "../poet-filter" }
+proptest.workspace = true

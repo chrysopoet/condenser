@@ -1,0 +1,15 @@
+[package]
+name = "poet-filter"
+description = "Cuts a command's output to what a reader needs: drops known noise, keeps every failure, and fits the rest in a budget."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true
+poet-filter-testkit = { path = "../poet-filter-testkit" }
