@@ -1,5 +1,5 @@
 date = "2026-12-27"
 rev = "fc5220fab886336af525d5921eb2ccf63c8a4c35"
-claim = "chrysopoet/condenser/zpkg/c1"
+claim = "chrysopoet/condenser/format-and-budget/c14"
 check = "test crates/condenser/tests/fixtures.rs::labelled_diagnostics_survive_even_a_zero_budget_in_both_paths"
 status = "pass"

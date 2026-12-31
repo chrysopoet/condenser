@@ -1,7 +1,7 @@
 [[stage]]
 date = "2026-12-16"
 stage = "incubating"
-note = "Built to the principles, usable alone; the first format rules and budget approved with ADR bgkf."
+note = "Built to the principles, usable alone; the first format rules and budget approved with ADR format-and-budget."
 
 [[stage]]
 date = "2026-12-30"

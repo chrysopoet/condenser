@@ -3,7 +3,6 @@
 Stage: public.
 
 ## Architecture
-- `chrysopoet/condenser/bgkf` [product]: condenser: exact format rules and a character budget that never drops a failure — ### What it is
-- `chrysopoet/condenser/xwv3` [design]: The condensing strategy is a port, with a reference implementation that judges it — The condensing strategy is a port in the core crate:
-- `chrysopoet/condenser/zpkg` [quality]: Preserve actionable failures across test runner formats — Judge format rules against labelled transcripts with a shared set of required facts.
+- `chrysopoet/condenser/condensing-port` [design]: Condensing Strategy Port and Reference Contract — The condensing algorithm sits behind a single port trait in the core crate (`crates/condenser/src/port.rs`):
+- `chrysopoet/condenser/format-and-budget` [product]: Exact Format Rules and Failure-Preserving Character Budget — `condenser` is a text-filtering library and pipe command (`condenser filter`, `condenser schema`). It takes a command's output, a format (detected from the last pipeline stage o...
 

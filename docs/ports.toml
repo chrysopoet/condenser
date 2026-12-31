@@ -3,7 +3,7 @@
 
 [[port]]
 id = "condense"
-title = "Condense a command's output to a budget, keeping every failure (ADR xwv3)"
+title = "Condense a command's output to a budget, keeping every failure (ADR condensing-port)"
 trait = { file = "crates/condenser/src/port.rs", name = "Condenser" }
 contract = { file = "crates/condenser-testkit/src/lib.rs", name = "condense_contract" }
 chooses = false

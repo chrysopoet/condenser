@@ -1,5 +1,5 @@
 date = "2026-12-17"
 rev = "b38673fad2e16d606ec223f7cf2c18d889eff2b8"
-claim = "chrysopoet/condenser/xwv3/c1"
+claim = "chrysopoet/condenser/condensing-port/c1"
 check = "test crates/condenser/tests/contract.rs::the_rules_pass_the_contract"
 status = "pass"

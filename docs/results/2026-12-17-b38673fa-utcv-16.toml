@@ -1,5 +1,0 @@
-date = "2026-12-17"
-rev = "b38673fad2e16d606ec223f7cf2c18d889eff2b8"
-claim = "chrysopoet/condenser/bgkf/c10"
-check = "test crates/condenser-consumer/tests/consumer.rs::a_program_condenses_what_it_ran_and_finds_every_failure"
-status = "pass"

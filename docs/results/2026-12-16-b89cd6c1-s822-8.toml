@@ -1,5 +1,0 @@
-date = "2026-12-16"
-rev = "b89cd6c11a2a19b5da05a0526fcbac9a4abd27ef"
-claim = "chrysopoet/condenser/bgkf/c8"
-check = "test crates/condenser-cli/tests/cli.rs::the_schema_lists_every_output_and_error_code_and_matches_its_snapshot"
-status = "pass"
