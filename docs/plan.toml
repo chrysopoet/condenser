@@ -1,8 +1,15 @@
 namespace = "chrysopoet/filter"
 
-# ---- goals
-
 # ---- next
+
+[[item]]
+id = "chrysopoet/filter/simd-scan-autovec-audit"
+horizon = "next"
+title = "Benchmark auto-vectorized and branchless byte/token scanning in filter against NEON ceilings"
+depends_on = ["materith/cpu/autovec-vs-simd-parity", "materith/cpu/branch-and-csel"]
+category = "experiment"
+design = "Grounded on materith/cpu/autovec-vs-simd-parity and materith/cpu/branch-and-csel, profile poet-filter log/output scanning hot loops across dense and noisy fixtures with pinned disassembly (otool -tV), comparing current Rust auto-vectorization and branching against branchless/SIMD-friendly byte scanning while preserving exact condensed output parity. Controls: current shipping condense scanner, branchless/auto-vec candidate, and CRLF/UTF-8 edge-case parity fixtures. Output: archived poet-eval batch and v2 finding in docs/model.toml."
+acceptance = "Labelled fixtures match byte-for-byte across all edge cases, poet-eval quantifies throughput and p99 speedup with pinned disassembly, and a verified v2 finding passes cr8work model check and cr8work graph check."
 
 # ---- later
 
@@ -10,16 +17,12 @@ namespace = "chrysopoet/filter"
 id = "chrysopoet/filter/pinned-condense-evaluation"
 horizon = "later"
 title = "A pinned evaluation of the condense port on the labelled fixtures"
-adr = ["chrysopoet/filter/condensing-port"]
-design = '''
-The condense port has one shipping strategy, so docs/ports.toml says chooses = false. When a second strategy is proposed, pin the labelled fixtures as the dataset, record failures kept, characters out and time per strategy with ledgerbook, judge the swap with ledgerbook compare, and set chooses and evaluation in docs/ports.toml in the same change.
-'''
+design = "The condense port has one shipping strategy, so docs/ports.toml says chooses = false. When a second strategy is proposed, pin the labelled fixtures as the dataset, record failures kept, characters out and time per strategy with ledgerbook, judge the swap with ledgerbook compare, and set chooses and evaluation in docs/ports.toml in the same change.\n"
 
 [[item]]
 id = "chrysopoet/filter/verify-linux-windows"
 horizon = "later"
 title = "Run the tests on a real Linux and a real Windows machine"
-adr = ["chrysopoet/filter/format-and-budget"]
-design = '''
-Behaviour is verified on macOS only; Linux is checked in a container and Windows under Wine. Needs those machines. Line ends are already read as LF from CRLF, which the Windows run must confirm on a real console's output.
-'''
+design = "Behaviour is verified on macOS only; Linux is checked in a container and Windows under Wine. Needs those machines. Line ends are already read as LF from CRLF, which the Windows run must confirm on a real console's output.\n"
+
+# ---- inbox
