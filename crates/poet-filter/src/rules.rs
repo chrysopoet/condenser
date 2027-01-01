@@ -2,6 +2,7 @@
 
 use crate::failure::is_failure;
 use crate::format::Format;
+use crate::scan::{self, is_ascii_digits, is_blank, strip_escape_codes_cow};
 
 /// A line of the output, with its place in the input (from 0), so a marker can say which input
 /// lines it stands for.
@@ -42,124 +43,98 @@ const CARGO_STATUS: [&str; 25] = [
 
 /// The lines of `input` after the rules of `format`, and how many lines the rules dropped.
 pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
-    // Colour and cursor codes are removed from every format but `exact`, which is never changed.
-    let unchanged = input.iter().enumerate().map(|(origin, text)| Line {
-        text: (*text).to_string(),
-        origin,
-    });
-    let lines = unchanged.clone().map(|mut line| {
-        line.text = strip_escape_codes(&line.text);
-        line
-    });
+    // Colour and cursor codes are removed from every format but `exact` and `file`, which keep
+    // lines unchanged. Dropping noise before owning strings avoids heap allocations on clean lines.
     match format {
-        Format::Cargo => drop_lines(lines, |line| {
+        Format::Cargo => drop_input(input, |line| {
             is_cargo_noise(line) || is_backtrace_hint(line)
         }),
-        Format::CargoTest => drop_lines(lines, |line| {
+        Format::CargoTest => drop_input(input, |line| {
             is_cargo_noise(line) || is_backtrace_hint(line) || is_test_noise(line)
         }),
-        Format::Go => drop_lines(lines, is_go_noise),
-        Format::GoTest => go_test(lines.collect()),
-        Format::Runner => drop_lines(lines, is_passing_verdict),
-        Format::Grep => (group_by_file(lines.collect()), 0),
-        Format::Plain => general(lines),
-        Format::Exact | Format::File => (unchanged.collect(), 0),
+        Format::Go => drop_input(input, is_go_noise),
+        Format::GoTest => {
+            let lines = input
+                .iter()
+                .enumerate()
+                .map(|(origin, text)| Line {
+                    text: strip_escape_codes_cow(text).into_owned(),
+                    origin,
+                })
+                .collect();
+            go_test(lines)
+        }
+        Format::Runner => drop_input(input, is_passing_verdict),
+        Format::Grep => {
+            let lines = input
+                .iter()
+                .enumerate()
+                .map(|(origin, text)| Line {
+                    text: strip_escape_codes_cow(text).into_owned(),
+                    origin,
+                })
+                .collect();
+            (group_by_file(lines), 0)
+        }
+        Format::Plain => general(input),
+        Format::Exact | Format::File => (
+            input
+                .iter()
+                .enumerate()
+                .map(|(origin, text)| Line {
+                    text: (*text).to_string(),
+                    origin,
+                })
+                .collect(),
+            0,
+        ),
     }
 }
 
 /// The rules for any output, which know nothing of its meaning: colour and cursor codes are
 /// removed, a line that repeats the one before it is dropped, and so are the blank lines after a
 /// blank line. Each rule is a fact of the text's structure, so none guesses at what a line says.
-fn general(lines: impl Iterator<Item = Line>) -> (Vec<Line>, usize) {
+fn general(input: &[&str]) -> (Vec<Line>, usize) {
     let mut kept: Vec<Line> = Vec::new();
     let mut dropped = 0;
-    for mut line in lines {
-        line.text = strip_escape_codes(&line.text);
-        let blank = line.text.trim().is_empty();
-        let after_blank = kept.last().is_none_or(|last| last.text.trim().is_empty());
-        let repeats = kept.last().is_some_and(|last| last.text == line.text);
-        if repeats || (blank && after_blank) {
+    let mut last_blank = true;
+    for (origin, raw) in input.iter().enumerate() {
+        let text = strip_escape_codes_cow(raw);
+        let blank = is_blank(&text);
+        let repeats = kept.last().is_some_and(|last| last.text == text.as_ref());
+        if repeats || (blank && last_blank) {
             dropped += 1;
         } else {
-            kept.push(line);
+            last_blank = blank;
+            kept.push(Line {
+                text: text.into_owned(),
+                origin,
+            });
         }
     }
     (kept, dropped)
 }
 
-/// The text with its terminal escape sequences removed (ECMA-48): a control sequence (`ESC [`
-/// parameters, intermediates and one final byte), a command or control string (`ESC ]` and the
-/// like, up to a bell or `ESC \`) and a short escape (`ESC 7`, `ESC ( B`). A bare escape byte is
-/// removed; any other character is kept, and a sequence cut off by the end of the text keeps what
-/// came before it.
-pub(crate) fn strip_escape_codes(text: &str) -> String {
-    if !text.contains('\u{1b}') {
-        return text.to_string();
-    }
-    let mut out = String::with_capacity(text.len());
-    let mut chars = text.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c != '\u{1b}' {
-            out.push(c);
-            continue;
-        }
-        match chars.peek() {
-            Some('[') => {
-                chars.next();
-                // Parameter bytes (0x30 to 0x3f), intermediate bytes (0x20 to 0x2f), then one
-                // final byte (0x40 to 0x7e), in that order. Any other character ends the
-                // sequence early, and is kept.
-                while chars
-                    .next_if(|next| ('\u{30}'..='\u{3f}').contains(next))
-                    .is_some()
-                {}
-                while chars
-                    .next_if(|next| ('\u{20}'..='\u{2f}').contains(next))
-                    .is_some()
-                {}
-                chars.next_if(|next| ('\u{40}'..='\u{7e}').contains(next));
-            }
-            // A command or control string: OSC, DCS, SOS, PM, APC.
-            Some(']' | 'P' | 'X' | '^' | '_') => {
-                chars.next();
-                // It ends at a bell or `ESC \`. CAN and SUB cancel it, and are kept.
-                while let Some(next) = chars.next_if(|next| !matches!(next, '\u{18}' | '\u{1a}')) {
-                    if next == '\u{7}' {
-                        break;
-                    }
-                    if next == '\u{1b}' {
-                        chars.next_if_eq(&'\\');
-                        break;
-                    }
-                }
-            }
-            Some('\u{20}'..='\u{2f}') => {
-                // Intermediate bytes, then one final byte (0x30 to 0x7e): `ESC ( B`.
-                while chars
-                    .next_if(|next| ('\u{20}'..='\u{2f}').contains(next))
-                    .is_some()
-                {}
-                chars.next_if(|next| ('\u{30}'..='\u{7e}').contains(next));
-            }
-            Some('\u{30}'..='\u{7e}') => {
-                // One final byte: `ESC 7`, `ESC c`.
-                chars.next();
-            }
-            _ => {}
+/// Strips escape codes and drops lines matching `noise`, repeated blank lines, and leading blank
+/// lines in a single pass without allocating strings for dropped clean lines.
+fn drop_input(input: &[&str], noise: impl Fn(&str) -> bool) -> (Vec<Line>, usize) {
+    let mut kept: Vec<Line> = Vec::new();
+    let mut dropped = 0;
+    let mut last_blank = true;
+    for (origin, raw) in input.iter().enumerate() {
+        let text = strip_escape_codes_cow(raw);
+        let blank = is_blank(&text);
+        if noise(&text) || (blank && last_blank) {
+            dropped += 1;
+        } else {
+            last_blank = blank;
+            kept.push(Line {
+                text: text.into_owned(),
+                origin,
+            });
         }
     }
-    out
-}
-
-/// Drops the lines `noise` matches, then the blank lines left in a row, and the blank lines at the
-/// start.
-fn drop_lines(
-    lines: impl Iterator<Item = Line>,
-    noise: impl Fn(&str) -> bool,
-) -> (Vec<Line>, usize) {
-    let lines: Vec<Line> = lines.collect();
-    let marked: Vec<bool> = lines.iter().map(|line| noise(&line.text)).collect();
-    drop_marked(lines, &marked)
+    (kept, dropped)
 }
 
 /// Drops the lines marked as noise, then the blank lines left in a row, and the blank lines at
@@ -167,12 +142,13 @@ fn drop_lines(
 fn drop_marked(lines: Vec<Line>, marked: &[bool]) -> (Vec<Line>, usize) {
     let mut kept: Vec<Line> = Vec::new();
     let mut dropped = 0;
+    let mut last_blank = true;
     for (line, noise) in lines.into_iter().zip(marked) {
-        let blank = line.text.trim().is_empty();
-        let after_blank = kept.last().is_none_or(|last| last.text.trim().is_empty());
-        if *noise || (blank && after_blank) {
+        let blank = is_blank(&line.text);
+        if *noise || (blank && last_blank) {
             dropped += 1;
         } else {
+            last_blank = blank;
             kept.push(line);
         }
     }
@@ -266,12 +242,12 @@ fn is_rust_hint(line: &str) -> bool {
 
 /// A rustc error code: `E` and digits, such as `E0277`.
 fn is_error_code(code: &str) -> bool {
-    code.len() > 1 && code.starts_with('E') && code[1..].chars().all(|c| c.is_ascii_digit())
+    code.len() > 1 && code.as_bytes()[0] == b'E' && is_ascii_digits(&code[1..])
 }
 
 /// A non-empty run of ASCII digits.
 fn is_number(text: &str) -> bool {
-    !text.is_empty() && text.chars().all(|c| c.is_ascii_digit())
+    is_ascii_digits(text)
 }
 
 /// The note a panicking test prints about the backtrace variable, after its message.
@@ -316,7 +292,7 @@ pub(crate) fn is_test_noise(line: &str) -> bool {
         let count = rest
             .strip_suffix(" tests")
             .or_else(|| rest.strip_suffix(" test"));
-        return count.is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+        return count.is_some_and(is_ascii_digits);
     }
     // nextest: `        PASS [   0.004s] app parse::reads_a_line`.
     if let Some((duration, test)) = line
@@ -339,19 +315,16 @@ pub(crate) fn is_test_noise(line: &str) -> bool {
 fn is_progress_dots(line: &str) -> bool {
     let line = line.trim();
     let dots = line.split_once(' ').map_or(line, |(dots, count)| {
-        let is_count = count.split_once('/').is_some_and(|(done, total)| {
-            !done.is_empty()
-                && !total.is_empty()
-                && done.chars().all(|c| c.is_ascii_digit())
-                && total.chars().all(|c| c.is_ascii_digit())
-        });
+        let is_count = count
+            .split_once('/')
+            .is_some_and(|(done, total)| is_ascii_digits(done) && is_ascii_digits(total));
         if is_count {
             dots
         } else {
             ""
         }
     });
-    !dots.is_empty() && dots.chars().all(|c| c == '.')
+    !dots.is_empty() && dots.as_bytes().iter().all(|&b| b == b'.')
 }
 
 /// A line the go command prints while it fetches modules: `go: downloading example.com/m v1.2.3`,
@@ -487,15 +460,18 @@ pub(crate) fn is_go_package_summary(line: &str) -> bool {
 /// The file name and the rest of a search result line `path:12:text`. A failure line, such as a Go
 /// diagnostic `main.go:9:44: undefined: x`, has the same shape and is never split.
 pub(crate) fn grep_parts(line: &str) -> Option<(&str, &str)> {
-    if is_failure(line) {
-        return None;
-    }
-    let (path, rest) = line.split_once(':')?;
+    let first_colon = scan::find_byte(line.as_bytes(), b':')?;
+    let path = &line[..first_colon];
     if path.is_empty() || path.starts_with(' ') {
         return None;
     }
-    let (number, _) = rest.split_once(':')?;
-    if number.is_empty() || !number.chars().all(|c| c.is_ascii_digit()) {
+    let rest = &line[first_colon + 1..];
+    let second_colon = scan::find_byte(rest.as_bytes(), b':')?;
+    let number = &rest[..second_colon];
+    if !is_ascii_digits(number) {
+        return None;
+    }
+    if is_failure(line) {
         return None;
     }
     Some((path, rest))

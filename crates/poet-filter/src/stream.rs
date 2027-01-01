@@ -1,10 +1,12 @@
 //! One-pass input with a rolling failure window and a compact pending omission.
+use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::io::{self, BufRead};
 
 use crate::budget::{cut, marker, FAILURE_CONTEXT};
 use crate::condense::rules_note;
 use crate::rules::{self, Line};
+use crate::scan::{count_utf8_chars, is_blank, strip_escape_codes_cow};
 use crate::{Condensed, Format, Options};
 
 /// Output and accounting for a decoded byte stream.
@@ -62,6 +64,7 @@ pub fn condense_reader(mut input: impl BufRead, options: &Options) -> io::Result
 struct Filter<'a> {
     window: Window<'a>,
     previous: Option<String>,
+    previous_blank: bool,
     package: Vec<Line>,
     grep: Option<Line>,
     grouped: bool,
@@ -72,6 +75,7 @@ impl<'a> Filter<'a> {
         Self {
             window: Window::new(options),
             previous: None,
+            previous_blank: true,
             package: Vec::new(),
             grep: None,
             grouped: false,
@@ -86,25 +90,27 @@ impl<'a> Filter<'a> {
                 origin,
             });
         }
-        let mut text = rules::strip_escape_codes(raw);
-        if format == Format::Plain {
-            text = rules::strip_escape_codes(&text);
-        }
-        let line = Line { text, origin };
+        let text = strip_escape_codes_cow(raw);
         match format {
-            Format::Grep => self.grep(line),
+            Format::Grep => self.grep(Line {
+                text: text.into_owned(),
+                origin,
+            }),
             Format::GoTest
                 if !self.package.is_empty()
-                    || rules::go_test_header(&line.text).is_some()
-                    || rules::go_verdict(&line.text).is_some() =>
+                    || rules::go_test_header(&text).is_some()
+                    || rules::go_verdict(&text).is_some() =>
             {
-                let end = rules::is_go_package_summary(&line.text);
-                self.package.push(line);
+                let end = rules::is_go_package_summary(&text);
+                self.package.push(Line {
+                    text: text.into_owned(),
+                    origin,
+                });
                 if end {
                     self.finish_package();
                 }
             }
-            _ => self.filter(line, false),
+            _ => self.filter_cow(text, origin, false),
         }
     }
     fn finish_package(&mut self) {
@@ -115,30 +121,36 @@ impl<'a> Filter<'a> {
         let mut marked = vec![false; lines.len()];
         rules::mark_passing_test_output(&lines, &mut marked);
         for (line, skip) in lines.into_iter().zip(marked) {
-            self.filter(line, skip);
+            self.filter_cow(Cow::Owned(line.text), line.origin, skip);
         }
     }
-    fn filter(&mut self, line: Line, skip: bool) {
-        let s = &line.text;
-        let noise = match self.window.options.format {
+    fn filter_cow(&mut self, text: Cow<'_, str>, origin: usize, skip: bool) {
+        let format = self.window.options.format;
+        let s = text.as_ref();
+        let noise = match format {
             Format::Cargo => rules::is_cargo_noise(s) || rules::is_backtrace_hint(s),
             Format::CargoTest => {
                 rules::is_cargo_noise(s) || rules::is_backtrace_hint(s) || rules::is_test_noise(s)
             }
             Format::Go => rules::is_go_noise(s),
             Format::GoTest => rules::is_go_noise(s) || rules::is_go_test_noise(s),
-            Format::Plain => self.previous.as_ref() == Some(s),
+            Format::Plain => self.previous.as_deref() == Some(s),
             Format::Runner => rules::is_passing_verdict(s),
             _ => false,
         };
-        if skip
-            || noise
-            || (s.trim().is_empty() && self.previous.as_ref().is_none_or(|p| p.trim().is_empty()))
-        {
+        let blank = is_blank(s);
+        if skip || noise || (blank && self.previous_blank) {
             self.dropped += 1;
         } else {
-            self.previous = Some(s.clone());
-            self.window.push(line);
+            self.previous_blank = blank;
+            let owned = text.into_owned();
+            if format == Format::Plain {
+                self.previous = Some(owned.clone());
+            }
+            self.window.push(Line {
+                text: owned,
+                origin,
+            });
         }
     }
     fn grep(&mut self, line: Line) {
@@ -229,17 +241,17 @@ impl<'a> Window<'a> {
         }
     }
     fn push(&mut self, line: Line) {
-        let size = line.text.chars().count() + 1;
+        let size = count_utf8_chars(&line.text) + 1;
         self.total = self.total.saturating_add(size);
         self.pending += size;
-        if line.text.trim().is_empty() {
+        if is_blank(&line.text) {
             self.following = 0;
         }
         let failure = crate::failure::protected(self.options.format, &line.text);
         let protected = failure || self.following > 0;
         if failure {
             for p in self.queue.iter_mut().rev().take(FAILURE_CONTEXT) {
-                if p.line.text.trim().is_empty() {
+                if is_blank(&p.line.text) {
                     break;
                 }
                 p.protected = true;
@@ -293,7 +305,7 @@ impl<'a> Window<'a> {
         self.flush_gap();
         if !keep && p.size > half + 1 {
             let clipped = cut(&p.line.text, half);
-            self.markers += clipped.chars().count() - half;
+            self.markers += count_utf8_chars(&clipped) - half;
             self.clipped.push(at);
             self.text.push_str(&clipped);
         } else {
@@ -313,7 +325,7 @@ impl<'a> Window<'a> {
             g.last,
             self.options.full_output.as_deref(),
         );
-        let cost = note.chars().count() + 1;
+        let cost = count_utf8_chars(&note) + 1;
         if g.cost <= cost {
             self.text.push_str(&g.small);
             self.written += g.count;
@@ -338,7 +350,7 @@ impl<'a> Window<'a> {
         let format = self.options.format;
         if dropped_by_rules > 0 {
             let note = format!("{}\n", rules_note(format, dropped_by_rules));
-            self.markers += note.chars().count();
+            self.markers += count_utf8_chars(&note);
             self.text.insert_str(0, &note);
             self.written += 1;
         }
@@ -346,7 +358,7 @@ impl<'a> Window<'a> {
             self.text.pop();
         }
         Report {
-            charged: self.text.chars().count(),
+            charged: count_utf8_chars(&self.text),
             budget: self.options.budget,
             protected: self.protected,
             marker_cost: self.markers,

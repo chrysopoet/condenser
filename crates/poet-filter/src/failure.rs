@@ -1,16 +1,26 @@
 //! Which lines report a failure. Each rule matches the structure of a line in a known format: a
 //! compiler diagnostic, a test runner's verdict, a traceback, a shell's error.
 
+use crate::scan::{find_byte, is_ascii_digits, is_ascii_hexdigits};
+
 /// Whether `line` reports a failure in a format poet-filter knows. The budget never drops such a
 /// line, nor the lines next to it up to a blank line.
 pub fn is_failure(line: &str) -> bool {
     let trimmed = line.trim_end();
-    diagnostic(trimmed)
-        || go(trimmed)
-        || test_verdict(trimmed.trim_start())
-        || compiler(trimmed)
-        || traceback(trimmed)
-        || shell(trimmed)
+    if trimmed.is_empty() {
+        return false;
+    }
+    let first_colon = find_byte(trimmed.as_bytes(), b':');
+    if let Some(colon) = first_colon {
+        diagnostic(trimmed)
+            || go(trimmed)
+            || test_verdict(trimmed.trim_start())
+            || compiler(trimmed)
+            || traceback(trimmed, Some(colon))
+            || shell(trimmed)
+    } else {
+        test_verdict_without_colon(trimmed.trim_start()) || traceback(trimmed, None)
+    }
 }
 
 /// Preserve detached parts of a runner's report, even across blank lines.
@@ -110,15 +120,21 @@ fn race_access(line: &str) -> bool {
             .strip_prefix("goroutine ")
             .and_then(|number| number.strip_suffix(':'))
             .is_some_and(is_digits);
-    !address.is_empty() && address.chars().all(|c| c.is_ascii_hexdigit()) && goroutine
+    is_ascii_hexdigits(address) && goroutine
 }
 
 fn is_digits(text: &str) -> bool {
-    !text.is_empty() && text.chars().all(|c| c.is_ascii_digit())
+    is_ascii_digits(text)
 }
 
 /// A compiler or tool diagnostic: `error: …`, `error[E0308]: …`, `warning: …`, `fatal: …`.
 fn diagnostic(line: &str) -> bool {
+    let Some(&first) = line.as_bytes().first() else {
+        return false;
+    };
+    if !matches!(first, b'e' | b'w' | b'f' | b'E' | b'F') {
+        return false;
+    }
     for level in ["error", "warning", "fatal", "ERROR", "FATAL"] {
         if let Some(rest) = line.strip_prefix(level) {
             if rest.starts_with(": ") || rest == ":" {
@@ -128,8 +144,9 @@ fn diagnostic(line: &str) -> bool {
                 if let Some((inside, after)) = code.split_once(']') {
                     if !inside.is_empty()
                         && inside
-                            .chars()
-                            .all(|c| c.is_ascii_alphanumeric() || c == ':' || c == '_')
+                            .as_bytes()
+                            .iter()
+                            .all(|&b| b.is_ascii_alphanumeric() || b == b':' || b == b'_')
                         && after.starts_with(':')
                     {
                         return true;
@@ -143,13 +160,14 @@ fn diagnostic(line: &str) -> bool {
 
 /// A test runner's verdict or failure section.
 fn test_verdict(line: &str) -> bool {
+    let has_quote = find_byte(line.as_bytes(), b'\'').is_some();
     // libtest: `test a::b ... FAILED`, `---- a::b stdout ----`, `failures:`, `test result: …`.
     (line.starts_with("test ") && line.ends_with(" ... FAILED"))
         || (line.starts_with("---- ") && line.ends_with(" ----"))
         || line == "failures:"
         || line.starts_with("test result: ")
-        || line.contains("' panicked at ")
-        || line.starts_with("thread '") && line.contains("panicked")
+        || (has_quote && line.contains("' panicked at "))
+        || (has_quote && line.starts_with("thread '") && line.contains("panicked"))
         // nextest, pytest, go test, TAP and most runners: a leading verdict word in capitals.
         || starts_with_word(line, "FAIL")
         || starts_with_word(line, "FAILED")
@@ -160,20 +178,35 @@ fn test_verdict(line: &str) -> bool {
         || line.trim_start().starts_with("--- FAIL: ")
 }
 
+/// Subset of `test_verdict` that can match when a line contains no `:` byte.
+fn test_verdict_without_colon(line: &str) -> bool {
+    let has_quote = find_byte(line.as_bytes(), b'\'').is_some();
+    (line.starts_with("test ") && line.ends_with(" ... FAILED"))
+        || (line.starts_with("---- ") && line.ends_with(" ----"))
+        || (has_quote && line.contains("' panicked at "))
+        || (has_quote && line.starts_with("thread '") && line.contains("panicked"))
+        || starts_with_word(line, "FAIL")
+        || starts_with_word(line, "FAILED")
+        || starts_with_word(line, "PANIC")
+        || starts_with_word(line, "TIMEOUT")
+        || line.starts_with("not ok ")
+}
+
 /// A Python traceback and the exception line that ends it.
-fn traceback(line: &str) -> bool {
+fn traceback(line: &str, first_colon: Option<usize>) -> bool {
     if line == "Traceback (most recent call last):" {
         return true;
     }
     // `ValueError: …`, `json.decoder.JSONDecodeError: …`, at the start of a line.
-    let name_end = line.find(':').unwrap_or(line.len());
+    let name_end = first_colon.unwrap_or(line.len());
     let name = &line[..name_end];
     (name.ends_with("Error") || name.ends_with("Exception"))
         && name.len() > "Error".len()
+        && name.as_bytes()[0].is_ascii_alphabetic()
         && name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_')
-        && name.starts_with(|c: char| c.is_ascii_alphabetic())
+            .as_bytes()
+            .iter()
+            .all(|&b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_')
 }
 
 /// A shell's error about the command itself: bash's `bash: x: command not found`, zsh's
