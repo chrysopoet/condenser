@@ -54,7 +54,7 @@ fn compiler(line: &str) -> bool {
     if let Some((_, rest)) = line.split_once("error TS") {
         if rest
             .split_once(':')
-            .is_some_and(|(code, _)| is_digits(code))
+            .is_some_and(|(code, _)| is_ascii_digits(code))
         {
             return true;
         }
@@ -65,7 +65,7 @@ fn compiler(line: &str) -> bool {
             line.split_once(marker).is_some_and(|(position, _)| {
                 position
                     .rsplit_once(':')
-                    .is_some_and(|(path, number)| !path.is_empty() && is_digits(number))
+                    .is_some_and(|(path, number)| !path.is_empty() && is_ascii_digits(number))
             })
         })
 }
@@ -86,7 +86,7 @@ fn go(line: &str) -> bool {
         .strip_prefix("goroutine ")
         .and_then(|rest| rest.strip_suffix(" [running]:"))
     {
-        return is_digits(number);
+        return is_ascii_digits(number);
     }
     let Some((path, rest)) = line.split_once(".go:") else {
         return false;
@@ -99,7 +99,7 @@ fn go(line: &str) -> bool {
     else {
         return false;
     };
-    is_digits(row) && is_digits(column) && message.starts_with(' ')
+    is_ascii_digits(row) && is_ascii_digits(column) && message.starts_with(' ')
 }
 
 /// An access in a race report: `Read at 0x… by goroutine 7:`, `Previous write at 0x… by main
@@ -119,12 +119,8 @@ fn race_access(line: &str) -> bool {
         || by
             .strip_prefix("goroutine ")
             .and_then(|number| number.strip_suffix(':'))
-            .is_some_and(is_digits);
+            .is_some_and(is_ascii_digits);
     is_ascii_hexdigits(address) && goroutine
-}
-
-fn is_digits(text: &str) -> bool {
-    is_ascii_digits(text)
 }
 
 /// A compiler or tool diagnostic: `error: …`, `error[E0308]: …`, `warning: …`, `fatal: …`.

@@ -53,29 +53,9 @@ pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
             is_cargo_noise(line) || is_backtrace_hint(line) || is_test_noise(line)
         }),
         Format::Go => drop_input(input, is_go_noise),
-        Format::GoTest => {
-            let lines = input
-                .iter()
-                .enumerate()
-                .map(|(origin, text)| Line {
-                    text: strip_escape_codes_cow(text).into_owned(),
-                    origin,
-                })
-                .collect();
-            go_test(lines)
-        }
+        Format::GoTest => go_test(strip_lines(input)),
         Format::Runner => drop_input(input, is_passing_verdict),
-        Format::Grep => {
-            let lines = input
-                .iter()
-                .enumerate()
-                .map(|(origin, text)| Line {
-                    text: strip_escape_codes_cow(text).into_owned(),
-                    origin,
-                })
-                .collect();
-            (group_by_file(lines), 0)
-        }
+        Format::Grep => (group_by_file(strip_lines(input)), 0),
         Format::Plain => general(input),
         Format::Exact | Format::File => (
             input
@@ -89,6 +69,18 @@ pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
             0,
         ),
     }
+}
+
+/// Strips escape codes from each input line, preserving its original index.
+fn strip_lines(input: &[&str]) -> Vec<Line> {
+    input
+        .iter()
+        .enumerate()
+        .map(|(origin, text)| Line {
+            text: strip_escape_codes_cow(text).into_owned(),
+            origin,
+        })
+        .collect()
 }
 
 /// The rules for any output, which know nothing of its meaning: colour and cursor codes are
@@ -212,7 +204,7 @@ fn is_cargo_warning_count(line: &str) -> bool {
     let duplicates = note
         .strip_suffix(" duplicates")
         .or_else(|| note.strip_suffix(" duplicate"))
-        .is_some_and(is_number);
+        .is_some_and(is_ascii_digits);
     fixes || duplicates
 }
 
@@ -243,11 +235,6 @@ fn is_rust_hint(line: &str) -> bool {
 /// A rustc error code: `E` and digits, such as `E0277`.
 fn is_error_code(code: &str) -> bool {
     code.len() > 1 && code.as_bytes()[0] == b'E' && is_ascii_digits(&code[1..])
-}
-
-/// A non-empty run of ASCII digits.
-fn is_number(text: &str) -> bool {
-    is_ascii_digits(text)
 }
 
 /// The note a panicking test prints about the backtrace variable, after its message.

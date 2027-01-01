@@ -89,7 +89,6 @@ fn the_command_example_of_the_main_readme_runs() {
         .current_dir(&scratch)
         .env("PATH", &path)
         .env_remove("POET_FILTER_BUDGET")
-        .env_remove("CONDENSER_BUDGET")
         .stdin(Stdio::null())
         .output()
         .expect("run sh");

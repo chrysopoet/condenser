@@ -2,34 +2,10 @@
 //! scalar `chars()` reference across all real fixtures, CRLF line endings, multi-byte UTF-8, and
 //! malformed/truncated ECMA-48 escape sequences.
 
-use std::fs;
-use std::path::Path;
+mod common;
 
+use common::{read_fixture, FIXTURES};
 use poet_filter::{condense, condense_reader, detect, Format, Options};
-
-const FIXTURES: [(&str, &str); 21] = [
-    ("nextest", "cargo nextest run --status-level pass"),
-    ("pytest", "pytest -v test_calc.py"),
-    ("node", "node --test --test-reporter=tap node.js"),
-    ("jest", "jest --runInBand calc.test.js"),
-    ("vitest", "vitest run --globals calc.test.js"),
-    ("tsc", "tsc --noEmit --skipLibCheck calc.ts"),
-    ("clang", "clang -fsyntax-only calc.c"),
-    ("go-test", "go test ./..."),
-    ("go-test-v", "go test -v ./..."),
-    ("go-build", "go build ./..."),
-    ("go-download", "go build ./..."),
-    ("go-race", "go test -race ./f"),
-    ("cargo-test", "cargo test"),
-    ("cargo-error", "cargo build"),
-    ("cargo-panic", "cargo test"),
-    ("cargo-build", "cargo build"),
-    ("cargo-warn", "cargo build"),
-    ("cargo-clippy", "cargo clippy"),
-    ("python", "python3 t.py"),
-    ("git", "git checkout nosuch"),
-    ("grep", "grep -rn 'fn ' crates/poet-filter/src"),
-];
 
 /// Reference ECMA-48 stripper using `str::chars().peekable()` directly.
 fn reference_strip_escape_codes(text: &str) -> String {
@@ -82,13 +58,6 @@ fn reference_strip_escape_codes(text: &str) -> String {
         }
     }
     out
-}
-
-fn read_fixture(name: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures")
-        .join(name);
-    fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
 #[test]

@@ -14,27 +14,26 @@ fn command(args: &[&str]) -> Command {
     command
         .args(args)
         .env_remove("POET_FILTER_BUDGET")
-        .env_remove("CONDENSER_BUDGET")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     command
 }
 
-/// Runs the command with `input` on standard input.
-fn run_with(args: &[&str], input: &str, budget_variable: Option<&str>) -> Output {
+/// Runs the command with raw bytes on standard input.
+fn run_bytes_with(args: &[&str], input: &[u8], budget_variable: Option<&str>) -> Output {
     let mut command = command(args);
     if let Some(value) = budget_variable {
         command.env("POET_FILTER_BUDGET", value);
     }
     let mut child = command.stdin(Stdio::piped()).spawn().unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(input.as_bytes())
-        .unwrap();
+    child.stdin.take().unwrap().write_all(input).unwrap();
     child.wait_with_output().unwrap()
+}
+
+/// Runs the command with `input` on standard input.
+fn run_with(args: &[&str], input: &str, budget_variable: Option<&str>) -> Output {
+    run_bytes_with(args, input.as_bytes(), budget_variable)
 }
 
 fn run(args: &[&str], input: &str) -> Output {
@@ -157,20 +156,6 @@ fn the_budget_comes_from_the_flag_then_the_environment() {
     let value: Json = serde_json::from_slice(&by_flag.stdout).unwrap();
     assert_eq!(value["dropped_by_budget"], 0, "the flag wins");
 
-    // Legacy CONDENSER_BUDGET still works as fallback when POET_FILTER_BUDGET is unset.
-    let mut legacy_cmd = command(&["--json", "filter"]);
-    legacy_cmd.env("CONDENSER_BUDGET", "100");
-    let mut child = legacy_cmd.stdin(Stdio::piped()).spawn().unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(long.as_bytes())
-        .unwrap();
-    let legacy = child.wait_with_output().unwrap();
-    let value: Json = serde_json::from_slice(&legacy.stdout).unwrap();
-    assert!(value["lines_out"].as_u64().unwrap() < 40, "{value}");
-
     let default = run(&["--json", "filter"], &long);
     let value: Json = serde_json::from_slice(&default.stdout).unwrap();
     let kept = value["lines_out"].as_u64().unwrap();
@@ -200,17 +185,11 @@ fn report_explains_mixed_omissions_and_input_decoding() {
         .as_str()
         .unwrap()
         .contains("99 lines dropped from lines 3-199 of full.log"));
-    let mut child = command(&["filter", "--report", "--json", "--budget", "0"])
-        .stdin(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(b"error: \xff")
-        .unwrap();
-    let output = child.wait_with_output().unwrap();
+    let output = run_bytes_with(
+        &["filter", "--report", "--json", "--budget", "0"],
+        b"error: \xff",
+        None,
+    );
     let value: Json = serde_json::from_slice(&output.stdout).unwrap();
     assert_matches("filter_report", &value);
     assert_eq!(value["report"]["lossy"], true);
@@ -231,14 +210,7 @@ fn a_marker_names_the_full_output() {
 
 #[test]
 fn bytes_that_are_not_utf8_are_replaced() {
-    let mut child = command(&["filter"]).stdin(Stdio::piped()).spawn().unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(b"ok \xff\xfe end\n")
-        .unwrap();
-    let output = child.wait_with_output().unwrap();
+    let output = run_bytes_with(&["filter"], b"ok \xff\xfe end\n", None);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(stdout(&output), "ok \u{fffd}\u{fffd} end\n");
 }

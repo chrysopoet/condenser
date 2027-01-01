@@ -85,7 +85,7 @@ check = "test crates/poet-filter/tests/scan_parity.rs::byte_scanner_matches_refe
 
 ### Formats
 
-Every format except `exact` strips terminal colour and cursor escape sequences first. Rules match structural line shapes only; unknown lines are preserved. A format that drops lines summarizes the count and kind on its first line.
+Every format except `exact` and `file` strips terminal colour and cursor escape sequences first. Rules match structural line shapes only; unknown lines are preserved. A format that drops lines summarizes the count and kind on its first line.
 
 | Format | Rules |
 |---|---|
@@ -96,20 +96,21 @@ Every format except `exact` strips terminal colour and cursor escape sequences f
 | `runner` | For pytest, Node test, Jest, and Vitest, drop verbose passing progress lines and undirected numbered TAP passes; protect failure frames, assertion details, and diff lines across blank lines. |
 | `grep` | Group consecutive matches under a single file heading, leaving failure-shaped lines whole; drop nothing. |
 | `exact` | No filtering and no budget (`sed -n`, `head`, `tail`, `cat`). |
+| `file` | Caller-selected file content (not auto-detected); keeps lines and escape codes unchanged and applies only the character budget, numbering markers from `first_line`. |
 | `plain` | Strip ECMA-48 control/string/short escapes (keeping CAN/SUB cancellations), collapse consecutive duplicate and blank lines, then apply the budget. |
 
 Indented nextest failures, panic locations, TypeScript error codes, and compiler diagnostics with numeric source positions receive failure protection even in `plain` mode, in both batch and streaming paths.
 
 ### Character Budget and Failure Protection
 
-- **Budget resolution:** `--budget` flag, then `POET_FILTER_BUDGET` (fallback: `CONDENSER_BUDGET`), then 4000 Unicode scalar values. Output within budget is returned unchanged.
+- **Budget resolution:** `--budget` flag, then `POET_FILTER_BUDGET`, then 4000 Unicode scalar values. Output within budget is returned unchanged.
 - **Protected failure blocks:** Known failure shapes (compiler diagnostics, test verdicts and failing subtests, panics, Go goroutine/fatal/race-detector lines, tracebacks and exceptions, shell errors) are always kept with up to 30 surrounding non-blank lines on each side, even when failures alone exceed the budget.
 - **Head, tail, and markers:** Remaining budget splits evenly between head and tail. Every dropped run longer than its marker becomes a single marker reporting the line count, original line range, and optional `--full-output` path.
 
 ### Crates and Interface
 
-- `poet-filter`: zero-dependency core exposing `detect`, `condense`, `condense_reader`, `is_failure`, `Options`, `Condensed`, and structured evidence views.
-- `poet-filter-cli`: pipe command (`filter`, `schema`) using standard exit codes (`0`, `1`, `2`, `130`, `141`).
+- `poet-filter`: zero-dependency core exposing `detect`, `condense`, `condense_reader`, `is_failure`, `Options`, `Condensed`, `Report`, `Condenser`, `Rules`, and structured `evidence` / `pages` views.
+- `poet-filter-cli`: pipe command (`filter`, `schema`) using standard exit codes (`0`, `1`, `2`, `141`).
 - `poet-filter-consumer`: integration tests exercising the library surface.
 
 ## Rationale & Trade-offs

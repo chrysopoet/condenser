@@ -22,20 +22,11 @@ pub enum CliError {
 }
 
 error_codes! {
-    CliError;
-    CliError::Usage(_) => "usage", CliError::Usage("x".into());
-    CliError::UnknownFormat(_) => "unknown_format", CliError::UnknownFormat("x".into());
-    CliError::InvalidSetting { .. } => "invalid_setting", CliError::InvalidSetting { variable: "X", value: "x".into() };
-    CliError::Input(_) => "unreadable_input", CliError::Input(io::Error::other("x"));
-}
-
-impl CliError {
-    pub fn exit_code(&self) -> u8 {
-        match self {
-            Self::Usage(_) | Self::UnknownFormat(_) | Self::InvalidSetting { .. } => 2,
-            Self::Input(_) => 1,
-        }
-    }
+    CliError with exit;
+    CliError::Usage(_) => "usage", 2, CliError::Usage("x".into());
+    CliError::UnknownFormat(_) => "unknown_format", 2, CliError::UnknownFormat("x".into());
+    CliError::InvalidSetting { .. } => "invalid_setting", 2, CliError::InvalidSetting { variable: "X", value: "x".into() };
+    CliError::Input(_) => "unreadable_input", 1, CliError::Input(io::Error::other("x"));
 }
 
 impl fmt::Display for CliError {

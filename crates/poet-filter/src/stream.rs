@@ -42,7 +42,7 @@ pub fn condense_reader(mut input: impl BufRead, options: &Options) -> io::Result
             break;
         }
         let decoded = String::from_utf8_lossy(&buffer);
-        lossy |= matches!(decoded, std::borrow::Cow::Owned(_));
+        lossy |= matches!(decoded, Cow::Owned(_));
         newline = decoded.ends_with('\n');
         if options.format == Format::Exact {
             filter.window.text.push_str(&decoded);

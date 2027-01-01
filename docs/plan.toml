@@ -8,7 +8,7 @@ namespace = "chrysopoet/filter"
 id = "chrysopoet/filter/pinned-condense-evaluation"
 horizon = "later"
 title = "A pinned evaluation of the condense port on the labelled fixtures"
-design = "The condense port has one shipping strategy, so docs/ports.toml says chooses = false. When a second strategy is proposed, pin the labelled fixtures as the dataset, record failures kept, characters out and time per strategy with ledgerbook, judge the swap with ledgerbook compare, and set chooses and evaluation in docs/ports.toml in the same change.\n"
+design = "The condense port has one shipping strategy, so docs/ports.toml says chooses = false. When a second strategy is proposed, pin the labelled fixtures as the dataset, record failures kept, characters out and time per strategy with poet-eval, judge the swap with poet-eval compare, and set chooses and evaluation in docs/ports.toml in the same change.\n"
 
 [[item]]
 id = "chrysopoet/filter/verify-linux-windows"
