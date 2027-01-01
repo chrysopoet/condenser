@@ -10,7 +10,7 @@ The library that condenses a command's output: the format of each command line, 
 | Item | What it does |
 |---|---|
 | `detect(command)` | The `Format` of what a shell command line prints. The last stage of the last pipeline decides. |
-| `Format` | `cargo`, `cargo-test`, `go`, `go-test`, `grep`, `exact`, `file`, `plain`; `name()`, `about()`, `from_name()`, `ALL`. |
+| `Format` | `cargo`, `cargo-test`, `go`, `go-test`, `runner`, `grep`, `exact`, `file`, `plain`; `name()`, `about()`, `from_name()`, `ALL`. |
 | `condense(output, &Options)` | The rules of the format, then the budget. Returns `Condensed`. |
 | `Options` | The format, the budget in characters (`DEFAULT_BUDGET`, 4000), where the caller keeps the full output, and the file's line number of the output's first line (`with_first_line`, 1 by default). |
 | `Condensed` | The text, and the lines in, out, dropped by the rules and dropped by the budget. |
@@ -43,7 +43,8 @@ assert!(!condensed.text.contains("test a ... ok"));
 | `cargo-test` | `cargo test`, `cargo nextest` | as `cargo`, and tests that passed or were ignored, passing summaries, `running N tests`, the summary of a binary with no tests |
 | `go` | `go build`, `vet`, `run`, `install`, `generate`, `get`, `mod` | module download lines (`go: downloading M V`, `go: finding module for package P`), repeated blank lines |
 | `go-test` | `go test` | as `go`, and the verdicts `--- PASS:` and `--- SKIP:`, a binary's `PASS`, packages that passed (`ok  `) or have no tests (`?   `); under `-v`, the output of each test that passed or was skipped (its `=== RUN` line and the lines under it, unless one is a failure) and `===` lines with nothing under them |
-| `grep` | `grep`, `rg`, `git grep` | colour and cursor codes (removed in every format but `exact`); nothing else: a file name over two or more matching lines in a row is written once above them, unless a line is a failure |
+| `runner` | `pytest`, `py.test`, `python -m pytest`, `node --test`, `jest`, `vitest` | verbose pytest passing lines and undirected numbered TAP passes, repeated blank lines; protects runner failure frames and diffs across blank lines |
+| `grep` | `grep`, `rg`, `git grep` | colour and cursor codes (removed in every format but `exact` and `file`); nothing else: a file name over two or more matching lines in a row is written once above them, unless a line is a failure |
 | `exact` | `sed -n`, `head`, `tail`, `cat`, `nl`, `wc` | nothing, and the budget does not apply |
 | `file` | not detected; given by the caller for a file a tool read | nothing: lines and colour codes are kept, and the budget keeps the head and tail, with a marker that names the file's lines |
 | `plain` | anything else | colour and cursor codes (removed), a line repeated right after itself, blank lines after a blank line |

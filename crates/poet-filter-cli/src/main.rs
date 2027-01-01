@@ -22,9 +22,6 @@ const EXIT_OUTPUT_CLOSED: u8 = 141;
 /// The environment variable of the budget, read when `--budget` is not given.
 const BUDGET_VARIABLE: &str = "POET_FILTER_BUDGET";
 
-/// Legacy fallback environment variable for the budget.
-const LEGACY_BUDGET_VARIABLE: &str = "CONDENSER_BUDGET";
-
 /// The root help ends with this: what the product is for, and how to start. A test checks that each
 /// command in it is a real command, so it cannot go stale unseen.
 const START_HERE: &str =
@@ -114,22 +111,11 @@ fn run(command: Command, as_json: bool) -> Result<String, CliError> {
                 (None, Some(line)) => detect(&line),
                 (None, None) => Format::Plain,
             };
-            let mut options = Options::new(format).with_budget(match budget {
-                Some(budget) => budget,
-                None => budget_from_environment()?,
-            });
+            let (budget, source) = resolve_budget(budget)?;
+            let mut options = Options::new(format).with_budget(budget);
             if let Some(path) = full_output {
                 options = options.with_full_output(path);
             }
-            let source = if budget.is_some() {
-                "flag"
-            } else if std::env::var_os(BUDGET_VARIABLE).is_some()
-                || std::env::var_os(LEGACY_BUDGET_VARIABLE).is_some()
-            {
-                "environment"
-            } else {
-                "default"
-            };
             let result = condense_reader(io::stdin().lock(), &options).map_err(CliError::Input)?;
             if !report {
                 return Ok(if as_json {
@@ -160,26 +146,26 @@ fn run(command: Command, as_json: bool) -> Result<String, CliError> {
     }
 }
 
-/// The budget from POET_FILTER_BUDGET (or legacy CONDENSER_BUDGET), or the default when unset.
-fn budget_from_environment() -> Result<usize, CliError> {
-    for variable in [BUDGET_VARIABLE, LEGACY_BUDGET_VARIABLE] {
-        match std::env::var(variable) {
-            Ok(value) => {
-                return value
-                    .trim()
-                    .parse()
-                    .map_err(|_| CliError::InvalidSetting { variable, value });
-            }
-            Err(std::env::VarError::NotPresent) => continue,
-            Err(std::env::VarError::NotUnicode(value)) => {
-                return Err(CliError::InvalidSetting {
-                    variable,
-                    value: value.to_string_lossy().into_owned(),
-                });
-            }
-        }
+/// Resolves the character budget and its source (`"flag"`, `"environment"`, or `"default"`).
+fn resolve_budget(flag: Option<usize>) -> Result<(usize, &'static str), CliError> {
+    if let Some(budget) = flag {
+        return Ok((budget, "flag"));
     }
-    Ok(DEFAULT_BUDGET)
+    match std::env::var(BUDGET_VARIABLE) {
+        Ok(value) => value
+            .trim()
+            .parse()
+            .map(|budget| (budget, "environment"))
+            .map_err(|_| CliError::InvalidSetting {
+                variable: BUDGET_VARIABLE,
+                value,
+            }),
+        Err(std::env::VarError::NotPresent) => Ok((DEFAULT_BUDGET, "default")),
+        Err(std::env::VarError::NotUnicode(value)) => Err(CliError::InvalidSetting {
+            variable: BUDGET_VARIABLE,
+            value: value.to_string_lossy().into_owned(),
+        }),
+    }
 }
 
 /// The `--json` output of `filter`; its schema is `outputs.filter`.

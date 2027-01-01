@@ -1,48 +1,16 @@
 //! Real output of failing builds, tests and tools, recorded once into `fixtures/`. Each `.failures`
 //! file lists, by hand, the lines a reader needs to act on the failure.
 
+mod common;
+
 use std::fs;
 use std::path::Path;
 
+use common::{read_fixture as read, FIXTURES};
 use poet_filter::{condense, detect, Options};
-
-// Recorded on small local examples with nextest 0.9.154, pytest 8.4.2, Node 26.15,
-// Jest 30.5, Vitest 5.1, TypeScript 7.1 and Apple clang 21. Scratch paths are relative
-// and whitespace-only lines are empty. No runner installation is needed for replay.
-/// Each fixture and the command line that printed it.
-const FIXTURES: [(&str, &str); 21] = [
-    ("nextest", "cargo nextest run --status-level pass"),
-    ("pytest", "pytest -v test_calc.py"),
-    ("node", "node --test --test-reporter=tap node.js"),
-    ("jest", "jest --runInBand calc.test.js"),
-    ("vitest", "vitest run --globals calc.test.js"),
-    ("tsc", "tsc --noEmit --skipLibCheck calc.ts"),
-    ("clang", "clang -fsyntax-only calc.c"),
-    ("go-test", "go test ./..."),
-    ("go-test-v", "go test -v ./..."),
-    ("go-build", "go build ./..."),
-    ("go-download", "go build ./..."),
-    ("go-race", "go test -race ./f"),
-    ("cargo-test", "cargo test"),
-    ("cargo-error", "cargo build"),
-    ("cargo-panic", "cargo test"),
-    ("cargo-build", "cargo build"),
-    ("cargo-warn", "cargo build"),
-    ("cargo-clippy", "cargo clippy"),
-    ("python", "python3 t.py"),
-    ("git", "git checkout nosuch"),
-    ("grep", "grep -rn 'fn ' crates/poet-filter/src"),
-];
 
 /// A budget far below every fixture's size, so the budget drops lines in each.
 const SMALL_BUDGET: usize = 120;
-
-fn read(name: &str) -> String {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures")
-        .join(name);
-    fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
-}
 
 #[test]
 fn incomplete_pass_records_and_tap_directives_are_kept() {

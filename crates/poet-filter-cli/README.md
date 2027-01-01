@@ -18,7 +18,7 @@ The `poet-filter` command. It reads a command's output on standard input, calls 
 
 | Setting | Flag | Environment | Default |
 |---|---|---|---|
-| Budget, in characters | `--budget` | `POET_FILTER_BUDGET` (fallback: `CONDENSER_BUDGET`) | 4000 |
+| Budget, in characters | `--budget` | `POET_FILTER_BUDGET` | 4000 |
 
 ## Errors and exit codes
 
