@@ -2,15 +2,6 @@ namespace = "chrysopoet/filter"
 
 # ---- next
 
-[[item]]
-id = "chrysopoet/filter/simd-scan-autovec-audit"
-horizon = "next"
-title = "Benchmark auto-vectorized and branchless byte/token scanning in filter against NEON ceilings"
-depends_on = ["materith/cpu/autovec-vs-simd-parity", "materith/cpu/branch-and-csel"]
-category = "experiment"
-design = "Grounded on materith/cpu/autovec-vs-simd-parity and materith/cpu/branch-and-csel, profile poet-filter log/output scanning hot loops across dense and noisy fixtures with pinned disassembly (otool -tV), comparing current Rust auto-vectorization and branching against branchless/SIMD-friendly byte scanning while preserving exact condensed output parity. Controls: current shipping condense scanner, branchless/auto-vec candidate, and CRLF/UTF-8 edge-case parity fixtures. Output: archived poet-eval batch and v2 finding in docs/model.toml."
-acceptance = "Labelled fixtures match byte-for-byte across all edge cases, poet-eval quantifies throughput and p99 speedup with pinned disassembly, and a verified v2 finding passes cr8work model check and cr8work graph check."
-
 # ---- later
 
 [[item]]
