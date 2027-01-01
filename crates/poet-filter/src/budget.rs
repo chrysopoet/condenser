@@ -3,6 +3,7 @@
 
 use crate::failure::protected;
 use crate::rules::Line;
+use crate::scan::{count_utf8_chars, is_blank};
 
 /// The most lines kept on each side of a failure line, up to the first blank line.
 pub(crate) const FAILURE_CONTEXT: usize = 30;
@@ -14,8 +15,9 @@ pub(crate) struct Fitted {
 }
 
 /// The characters a line takes, with its newline.
+#[inline]
 fn size(line: &Line) -> usize {
-    line.text.chars().count() + 1
+    count_utf8_chars(&line.text) + 1
 }
 
 /// Fits `lines` in `budget` characters. Lines that fit are returned as they are. Otherwise the
@@ -44,12 +46,12 @@ pub(crate) fn fit(
     for i in (0..n).filter(|&i| protected(format, &lines[i].text)) {
         keep[i] = true;
         let mut j = i;
-        while j > 0 && i - j < FAILURE_CONTEXT && !lines[j - 1].text.trim().is_empty() {
+        while j > 0 && i - j < FAILURE_CONTEXT && !is_blank(&lines[j - 1].text) {
             j -= 1;
             keep[j] = true;
         }
         let mut j = i;
-        while j + 1 < n && j - i < FAILURE_CONTEXT && !lines[j + 1].text.trim().is_empty() {
+        while j + 1 < n && j - i < FAILURE_CONTEXT && !is_blank(&lines[j + 1].text) {
             j += 1;
             keep[j] = true;
         }
@@ -103,7 +105,7 @@ pub(crate) fn fit(
             full_output,
         );
         let run = &lines[start..i];
-        if run.iter().map(size).sum::<usize>() <= note.chars().count() + 1 {
+        if run.iter().map(size).sum::<usize>() <= count_utf8_chars(&note) + 1 {
             // The marker would take more room than the lines it stands for.
             out.extend(run.iter().map(|line| line.text.clone()));
         } else {

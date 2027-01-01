@@ -71,6 +71,11 @@ check = "test crates/poet-filter/tests/fixtures.rs::the_rules_cut_a_failing_go_t
 id = "c14"
 text = "Nextest and Go fixtures retain every labelled failure and source location while removing repeated passing output."
 check = "test crates/poet-filter/tests/fixtures.rs::labelled_diagnostics_survive_even_a_zero_budget_in_both_paths"
+
+[[claim]]
+id = "c15"
+text = "Byte-oriented branchless/SWAR scanning preserves exact byte-for-byte condensed output and Unicode scalar budgets across all labelled fixtures, CRLF line endings, multi-byte UTF-8, and ECMA-48 escape edge cases."
+check = "test crates/poet-filter/tests/scan_parity.rs::byte_scanner_matches_reference_across_fixtures_crlf_and_utf8"
 +++
 # Exact Format Rules and Failure-Preserving Character Budget
 
@@ -117,5 +122,6 @@ Indented nextest failures, panic locations, TypeScript error codes, and compiler
 ## Verification
 
 - Hand-labelled real failing transcripts (Cargo, Nextest, Go, grep, runner formats) are tested in `crates/poet-filter/tests/fixtures.rs` across batch and streaming paths, including sub-block and zero budgets.
+- Byte-oriented SWAR/branchless scanning parity across all fixtures, CRLF inputs, multi-byte UTF-8, and ECMA-48 edge cases is verified in `crates/poet-filter/tests/scan_parity.rs`.
 - Property tests in `crates/poet-filter/tests/properties.rs` verify panic freedom, line-count conservation, exact/small-input passthrough, and failure preservation across generated inputs.
 - CLI schema snapshots, budget precedence, command detection, library consumption, and crate dependency boundaries are enforced by `crates/poet-filter-cli/tests/`, `crates/poet-filter/tests/detect.rs`, and `crates/poet-filter-consumer/tests/consumer.rs`.

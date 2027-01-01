@@ -39,6 +39,7 @@ mod format;
 pub mod pages;
 mod port;
 mod rules;
+mod scan;
 mod stream;
 
 pub use condense::{condense, Condensed, Options, DEFAULT_BUDGET};
