@@ -98,7 +98,11 @@ fn main() -> ExitCode {
 /// What the command prints on standard output.
 fn run(command: Command, as_json: bool) -> Result<String, CliError> {
     match command {
-        Command::Schema => Ok(json_text(&schema::document())),
+        Command::Schema => Ok(if as_json {
+            json_text(&schema::document())
+        } else {
+            pretty_json_text(&schema::document())
+        }),
         Command::Filter {
             format,
             command,
@@ -180,8 +184,15 @@ fn filtered(condensed: &Condensed) -> Json {
     })
 }
 
-/// A JSON document on its own line.
+/// A compact JSON document on its own line.
 fn json_text(value: &Json) -> String {
+    let mut text = serde_json::to_string(value).expect("a JSON value always serialises");
+    text.push('\n');
+    text
+}
+
+/// A pretty-printed JSON document for human-readable `schema` output.
+fn pretty_json_text(value: &Json) -> String {
     let mut text = serde_json::to_string_pretty(value).expect("a JSON value always serialises");
     text.push('\n');
     text
@@ -248,5 +259,18 @@ fn parse_failure(error: clap::Error, as_json: bool) -> ExitCode {
             report(&error, as_json);
             ExitCode::from(error.exit_code())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_text_is_compact_single_line() {
+        let value = json!({"format": "cargo", "lines_in": 10, "lines_out": 2});
+        let compact = json_text(&value);
+        assert_eq!(compact.lines().count(), 1);
+        assert!(compact.len() < pretty_json_text(&value).len());
     }
 }
