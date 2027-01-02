@@ -1,9 +1,9 @@
 #!/bin/bash
-# One arm of the task-success comparison (ADR 55rb, claim c3). Usage: task-run.sh plain|condensed
-# Each task is a small crate with one bug, a fixed prompt, and one headless Claude Code session
+# One arm of the task-success comparison (ADR format-and-budget). Usage: task-run.sh plain|condensed
+# Each task is a small crate with one bug, a fixed prompt, and one headless agent session
 # capped at $BUDGET_USD. A task passes when cargo test succeeds afterwards, checked with the real
-# cargo. The condensed arm runs cargo through a shim that pipes its output through condenser.
-# Prints one ledgerbook run per task as a JSON line. Run from the repository's root.
+# cargo. The condensed arm runs cargo through a shim that pipes its output through poet-filter.
+# Prints one poet-eval run per task as a JSON line. Run from the repository's root.
 set -u
 
 arm="$1"
@@ -17,14 +17,14 @@ real_cargo="$(command -v cargo)"
 cargo build -q --release --manifest-path "$manifest" 2>/dev/null
 target_dir="$("$real_cargo" metadata --no-deps --format-version 1 --manifest-path "$manifest" \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')"
-condenser_bin="$target_dir/release/poet-filter"
+poet_filter_bin="$target_dir/release/poet-filter"
 
 shim="$(mktemp -d)"
 trap 'rm -rf "$shim"' EXIT
 cat > "$shim/cargo" <<EOF
 #!/bin/bash
 set -o pipefail
-"$real_cargo" "\$@" 2>&1 | "$condenser_bin" filter --command "cargo \$1"
+"$real_cargo" "\$@" 2>&1 | "$poet_filter_bin" filter --command "cargo \$1"
 EOF
 chmod +x "$shim/cargo"
 
@@ -103,7 +103,7 @@ for task in $tasks; do
 import json, platform, sys
 task, arm, passed, cost = sys.argv[1], sys.argv[2], sys.argv[3] == "true", float(sys.argv[4])
 print(json.dumps({
-    "measurement": "condenser-task-success",
+    "measurement": "poet-filter-task-success",
     "group": arm,
     "conditions": {"task": task, "arch": platform.machine(), "os": platform.system().lower()},
     "observations": [

@@ -4,7 +4,7 @@
 [[port]]
 id = "condense"
 title = "Condense a command's output to a budget, keeping every failure (ADR condensing-port)"
-trait = { file = "crates/poet-filter/src/port.rs", name = "Condenser" }
+trait = { file = "crates/poet-filter/src/port.rs", name = "Filter" }
 contract = { file = "crates/poet-filter-testkit/src/lib.rs", name = "condense_contract" }
 chooses = false
 

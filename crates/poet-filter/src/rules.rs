@@ -1,8 +1,7 @@
 //! The rules of each format: the lines they drop, and the file names they write once.
 
 use crate::failure::is_failure;
-use crate::format::Format;
-use crate::scan::{self, is_ascii_digits, is_blank, strip_escape_codes_cow};
+use crate::scan::{self, is_ascii_digits};
 
 /// A line of the output, with its place in the input (from 0), so a marker can say which input
 /// lines it stands for.
@@ -40,112 +39,6 @@ const CARGO_STATUS: [&str; 25] = [
     "Updating",
     "Waiting",
 ];
-
-/// The lines of `input` after the rules of `format`, and how many lines the rules dropped.
-pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
-    // Colour and cursor codes are removed from every format but `exact` and `file`, which keep
-    // lines unchanged. Dropping noise before owning strings avoids heap allocations on clean lines.
-    match format {
-        Format::Cargo => drop_input(input, |line| {
-            is_cargo_noise(line) || is_backtrace_hint(line)
-        }),
-        Format::CargoTest => drop_input(input, |line| {
-            is_cargo_noise(line) || is_backtrace_hint(line) || is_test_noise(line)
-        }),
-        Format::Go => drop_input(input, is_go_noise),
-        Format::GoTest => go_test(strip_lines(input)),
-        Format::Runner => drop_input(input, is_passing_verdict),
-        Format::Grep => (group_by_file(strip_lines(input)), 0),
-        Format::Plain => general(input),
-        Format::Exact | Format::File => (
-            input
-                .iter()
-                .enumerate()
-                .map(|(origin, text)| Line {
-                    text: (*text).to_string(),
-                    origin,
-                })
-                .collect(),
-            0,
-        ),
-    }
-}
-
-/// Strips escape codes from each input line, preserving its original index.
-fn strip_lines(input: &[&str]) -> Vec<Line> {
-    input
-        .iter()
-        .enumerate()
-        .map(|(origin, text)| Line {
-            text: strip_escape_codes_cow(text).into_owned(),
-            origin,
-        })
-        .collect()
-}
-
-/// The rules for any output, which know nothing of its meaning: colour and cursor codes are
-/// removed, a line that repeats the one before it is dropped, and so are the blank lines after a
-/// blank line. Each rule is a fact of the text's structure, so none guesses at what a line says.
-fn general(input: &[&str]) -> (Vec<Line>, usize) {
-    let mut kept: Vec<Line> = Vec::new();
-    let mut dropped = 0;
-    let mut last_blank = true;
-    for (origin, raw) in input.iter().enumerate() {
-        let text = strip_escape_codes_cow(raw);
-        let blank = is_blank(&text);
-        let repeats = kept.last().is_some_and(|last| last.text == text.as_ref());
-        if repeats || (blank && last_blank) {
-            dropped += 1;
-        } else {
-            last_blank = blank;
-            kept.push(Line {
-                text: text.into_owned(),
-                origin,
-            });
-        }
-    }
-    (kept, dropped)
-}
-
-/// Strips escape codes and drops lines matching `noise`, repeated blank lines, and leading blank
-/// lines in a single pass without allocating strings for dropped clean lines.
-fn drop_input(input: &[&str], noise: impl Fn(&str) -> bool) -> (Vec<Line>, usize) {
-    let mut kept: Vec<Line> = Vec::new();
-    let mut dropped = 0;
-    let mut last_blank = true;
-    for (origin, raw) in input.iter().enumerate() {
-        let text = strip_escape_codes_cow(raw);
-        let blank = is_blank(&text);
-        if noise(&text) || (blank && last_blank) {
-            dropped += 1;
-        } else {
-            last_blank = blank;
-            kept.push(Line {
-                text: text.into_owned(),
-                origin,
-            });
-        }
-    }
-    (kept, dropped)
-}
-
-/// Drops the lines marked as noise, then the blank lines left in a row, and the blank lines at
-/// the start.
-fn drop_marked(lines: Vec<Line>, marked: &[bool]) -> (Vec<Line>, usize) {
-    let mut kept: Vec<Line> = Vec::new();
-    let mut dropped = 0;
-    let mut last_blank = true;
-    for (line, noise) in lines.into_iter().zip(marked) {
-        let blank = is_blank(&line.text);
-        if *noise || (blank && last_blank) {
-            dropped += 1;
-        } else {
-            last_blank = blank;
-            kept.push(line);
-        }
-    }
-    (kept, dropped)
-}
 
 /// A cargo status line, such as `   Compiling app v0.1.0 (/src/app)`.
 fn is_cargo_status(line: &str) -> bool {
@@ -333,30 +226,6 @@ pub(crate) fn is_go_noise(line: &str) -> bool {
         .is_some_and(|package| !package.is_empty() && !package.contains(' '))
 }
 
-/// The rules of a `go test` run. Line by line: module download lines, the verdicts `--- PASS:`
-/// and `--- SKIP:` at any depth, a test binary's `PASS`, a package that passed (`ok  \t...`) and a
-/// package with no tests (`?   \t... [no test files]`, and its coverage line). Under `-v`, each
-/// test's output starts with a `=== RUN`, `=== PAUSE`, `=== CONT` or `=== NAME` line and runs up
-/// to the next such line or verdict; that output is dropped when its test passed or was skipped in
-/// the same package and it holds no failure line, and so is a header with no lines under it.
-fn go_test(lines: Vec<Line>) -> (Vec<Line>, usize) {
-    let mut marked: Vec<bool> = lines
-        .iter()
-        .map(|line| is_go_noise(&line.text) || is_go_test_noise(&line.text))
-        .collect();
-    let mut start = 0;
-    while start < lines.len() {
-        // One package's output ends with its summary line.
-        let end = lines[start..]
-            .iter()
-            .position(|line| is_go_package_summary(&line.text))
-            .map_or(lines.len(), |at| start + at + 1);
-        mark_passing_test_output(&lines[start..end], &mut marked[start..end]);
-        start = end;
-    }
-    drop_marked(lines, &marked)
-}
-
 /// Marks, within one package's output, the output of each test that passed or was skipped, and
 /// each `===` header with no lines under it. Output that holds a failure line is kept whole.
 pub(crate) fn mark_passing_test_output(lines: &[Line], marked: &mut [bool]) {
@@ -462,39 +331,4 @@ pub(crate) fn grep_parts(line: &str) -> Option<(&str, &str)> {
         return None;
     }
     Some((path, rest))
-}
-
-/// Writes a file name once, above two or more matching lines in a row that name it. Nothing is
-/// dropped: each line keeps its number and its text.
-fn group_by_file(lines: Vec<Line>) -> Vec<Line> {
-    let mut out: Vec<Line> = Vec::with_capacity(lines.len());
-    let mut i = 0;
-    while i < lines.len() {
-        let Some((path, _)) = grep_parts(&lines[i].text) else {
-            out.push(lines[i].clone());
-            i += 1;
-            continue;
-        };
-        let mut end = i + 1;
-        while end < lines.len() && grep_parts(&lines[end].text).is_some_and(|(p, _)| p == path) {
-            end += 1;
-        }
-        if end - i < 2 {
-            out.push(lines[i].clone());
-        } else {
-            out.push(Line {
-                text: format!("{path}:"),
-                origin: lines[i].origin,
-            });
-            for line in &lines[i..end] {
-                let (_, rest) = grep_parts(&line.text).expect("matched above");
-                out.push(Line {
-                    text: rest.to_string(),
-                    origin: line.origin,
-                });
-            }
-        }
-        i = end;
-    }
-    out
 }

@@ -1,4 +1,4 @@
-//! Compare the incremental strategy to the original batch implementation.
+//! Verify byte-stream chunking matches in-memory string filtering.
 use poet_filter::{condense, condense_reader, Format, Options};
 use proptest::prelude::*;
 use std::io::BufReader;

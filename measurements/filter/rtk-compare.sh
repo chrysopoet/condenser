@@ -1,8 +1,8 @@
 #!/bin/sh
-# One group of the comparison of condenser with RTK (ADR 55rb, claim c4). Usage:
-#   rtk-compare.sh rtk|condenser
+# One group of the comparison of poet-filter with RTK (ADR format-and-budget). Usage:
+#   rtk-compare.sh rtk|poet-filter
 # Builds a fixture crate in a temporary folder, runs the same three commands through the
-# group's filter, and prints one ledgerbook run per command as a JSON line. Run from the
+# group's filter, and prints one poet-eval run per command as a JSON line. Run from the
 # repository's root, with RTK on the PATH.
 set -eu
 
@@ -11,7 +11,7 @@ root="$(pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-condenser="cargo run -q --release --manifest-path $root/crates/poet-filter-cli/Cargo.toml --"
+poet_filter="cargo run -q --release --manifest-path $root/crates/poet-filter-cli/Cargo.toml --"
 
 cd "$work"
 cargo new -q --vcs none fixture
@@ -38,7 +38,7 @@ run_one() {
   if [ "$group" = rtk ]; then
     out="$(sh -c "$filter_cmd" 2>&1 || true)"
   else
-    out="$(sh -c "$raw_cmd" 2>&1 | $condenser filter --command "$label" 2>/dev/null || true)"
+    out="$(sh -c "$raw_cmd" 2>&1 | $poet_filter filter --command "$label" 2>/dev/null || true)"
   fi
   total="$(printf '%s\n' "$raw" | grep -cE "$pattern" || true)"
   kept="$(printf '%s\n' "$out" | grep -cE "$pattern" || true)"
@@ -47,7 +47,7 @@ run_one() {
 import json, os, platform, sys
 label, group, chars, kept, total = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
 print(json.dumps({
-    "measurement": "condenser-vs-rtk",
+    "measurement": "poet-filter-vs-rtk",
     "group": group,
     "conditions": {"task": label, "arch": platform.machine(), "os": platform.system().lower()},
     "observations": [

@@ -1,50 +1,50 @@
-crates/condenser/src/format.rs:5:pub enum Format {
-crates/condenser/src/format.rs:23:    pub const ALL: [Format; 5] = [
-crates/condenser/src/format.rs:32:    pub fn name(self) -> &'static str {
-crates/condenser/src/format.rs:43:    pub fn about(self) -> &'static str {
-crates/condenser/src/format.rs:58:    pub fn from_name(name: &str) -> Option<Format> {
-crates/condenser/src/format.rs:63:    pub fn has_budget(self) -> bool {
-crates/condenser/src/format.rs:71:pub fn detect(command: &str) -> Format {
-crates/condenser/src/format.rs:109:fn is_assignment(word: &str) -> bool {
-crates/condenser/src/format.rs:122:fn last_stage(command: &str) -> Vec<String> {
-crates/condenser/src/format.rs:178:fn end_word(stage: &mut Vec<String>, word: &mut String, in_word: &mut bool) {
-crates/condenser/src/rules.rs:9:    pub text: String,
-crates/condenser/src/rules.rs:10:    pub origin: usize,
-crates/condenser/src/rules.rs:42:pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
-crates/condenser/src/rules.rs:57:fn drop_lines(
-crates/condenser/src/rules.rs:76:fn is_cargo_status(line: &str) -> bool {
-crates/condenser/src/rules.rs:90:fn is_test_noise(line: &str) -> bool {
-crates/condenser/src/rules.rs:111:fn grep_parts(line: &str) -> Option<(&str, &str)> {
-crates/condenser/src/rules.rs:125:fn group_by_file(lines: Vec<Line>) -> Vec<Line> {
-crates/condenser/src/budget.rs:12:    pub lines: Vec<String>,
-crates/condenser/src/budget.rs:13:    pub dropped: usize,
-crates/condenser/src/budget.rs:17:fn size(line: &Line) -> usize {
-crates/condenser/src/budget.rs:25:pub(crate) fn fit(lines: Vec<Line>, budget: usize, full_output: Option<&str>) -> Fitted {
-crates/condenser/src/budget.rs:114:fn marker(count: usize, first: usize, last: usize, full_output: Option<&str>) -> String {
-crates/condenser/src/budget.rs:128:fn cut(line: &str, limit: usize) -> String {
-crates/condenser/src/condense.rs:8:pub const DEFAULT_BUDGET: usize = 4000;
-crates/condenser/src/condense.rs:12:pub struct Options {
-crates/condenser/src/condense.rs:14:    pub format: Format,
-crates/condenser/src/condense.rs:16:    pub budget: usize,
-crates/condenser/src/condense.rs:19:    pub full_output: Option<String>,
-crates/condenser/src/condense.rs:24:    pub fn new(format: Format) -> Options {
-crates/condenser/src/condense.rs:33:    pub fn with_budget(mut self, budget: usize) -> Options {
-crates/condenser/src/condense.rs:39:    pub fn with_full_output(mut self, path: impl Into<String>) -> Options {
-crates/condenser/src/condense.rs:47:pub struct Condensed {
-crates/condenser/src/condense.rs:49:    pub text: String,
-crates/condenser/src/condense.rs:51:    pub format: Format,
-crates/condenser/src/condense.rs:53:    pub lines_in: usize,
-crates/condenser/src/condense.rs:55:    pub lines_out: usize,
-crates/condenser/src/condense.rs:57:    pub dropped_by_rules: usize,
-crates/condenser/src/condense.rs:59:    pub dropped_by_budget: usize,
-crates/condenser/src/condense.rs:64:pub fn condense(output: &str, options: &Options) -> Condensed {
-crates/condenser/src/condense.rs:99:fn rules_note(format: Format, dropped: usize) -> String {
-crates/condenser/src/lib.rs:40:pub use condense::{condense, Condensed, Options, DEFAULT_BUDGET};
-crates/condenser/src/lib.rs:41:pub use failure::is_failure;
-crates/condenser/src/lib.rs:42:pub use format::{detect, Format};
-crates/condenser/src/failure.rs:6:pub fn is_failure(line: &str) -> bool {
-crates/condenser/src/failure.rs:12:fn diagnostic(line: &str) -> bool {
-crates/condenser/src/failure.rs:36:fn test_verdict(line: &str) -> bool {
-crates/condenser/src/failure.rs:54:fn traceback(line: &str) -> bool {
-crates/condenser/src/failure.rs:70:fn shell(line: &str) -> bool {
-crates/condenser/src/failure.rs:77:fn starts_with_word(line: &str, word: &str) -> bool {
+crates/poet-filter/src/format.rs:5:pub enum Format {
+crates/poet-filter/src/format.rs:23:    pub const ALL: [Format; 5] = [
+crates/poet-filter/src/format.rs:32:    pub fn name(self) -> &'static str {
+crates/poet-filter/src/format.rs:43:    pub fn about(self) -> &'static str {
+crates/poet-filter/src/format.rs:58:    pub fn from_name(name: &str) -> Option<Format> {
+crates/poet-filter/src/format.rs:63:    pub fn has_budget(self) -> bool {
+crates/poet-filter/src/format.rs:71:pub fn detect(command: &str) -> Format {
+crates/poet-filter/src/format.rs:109:fn is_assignment(word: &str) -> bool {
+crates/poet-filter/src/format.rs:122:fn last_stage(command: &str) -> Vec<String> {
+crates/poet-filter/src/format.rs:178:fn end_word(stage: &mut Vec<String>, word: &mut String, in_word: &mut bool) {
+crates/poet-filter/src/rules.rs:9:    pub text: String,
+crates/poet-filter/src/rules.rs:10:    pub origin: usize,
+crates/poet-filter/src/rules.rs:42:pub(crate) fn apply(format: Format, input: &[&str]) -> (Vec<Line>, usize) {
+crates/poet-filter/src/rules.rs:57:fn drop_lines(
+crates/poet-filter/src/rules.rs:76:fn is_cargo_status(line: &str) -> bool {
+crates/poet-filter/src/rules.rs:90:fn is_test_noise(line: &str) -> bool {
+crates/poet-filter/src/rules.rs:111:fn grep_parts(line: &str) -> Option<(&str, &str)> {
+crates/poet-filter/src/rules.rs:125:fn group_by_file(lines: Vec<Line>) -> Vec<Line> {
+crates/poet-filter/src/budget.rs:12:    pub lines: Vec<String>,
+crates/poet-filter/src/budget.rs:13:    pub dropped: usize,
+crates/poet-filter/src/budget.rs:17:fn size(line: &Line) -> usize {
+crates/poet-filter/src/budget.rs:25:pub(crate) fn fit(lines: Vec<Line>, budget: usize, full_output: Option<&str>) -> Fitted {
+crates/poet-filter/src/budget.rs:114:fn marker(count: usize, first: usize, last: usize, full_output: Option<&str>) -> String {
+crates/poet-filter/src/budget.rs:128:fn cut(line: &str, limit: usize) -> String {
+crates/poet-filter/src/condense.rs:8:pub const DEFAULT_BUDGET: usize = 4000;
+crates/poet-filter/src/condense.rs:12:pub struct Options {
+crates/poet-filter/src/condense.rs:14:    pub format: Format,
+crates/poet-filter/src/condense.rs:16:    pub budget: usize,
+crates/poet-filter/src/condense.rs:19:    pub full_output: Option<String>,
+crates/poet-filter/src/condense.rs:24:    pub fn new(format: Format) -> Options {
+crates/poet-filter/src/condense.rs:33:    pub fn with_budget(mut self, budget: usize) -> Options {
+crates/poet-filter/src/condense.rs:39:    pub fn with_full_output(mut self, path: impl Into<String>) -> Options {
+crates/poet-filter/src/condense.rs:47:pub struct Condensed {
+crates/poet-filter/src/condense.rs:49:    pub text: String,
+crates/poet-filter/src/condense.rs:51:    pub format: Format,
+crates/poet-filter/src/condense.rs:53:    pub lines_in: usize,
+crates/poet-filter/src/condense.rs:55:    pub lines_out: usize,
+crates/poet-filter/src/condense.rs:57:    pub dropped_by_rules: usize,
+crates/poet-filter/src/condense.rs:59:    pub dropped_by_budget: usize,
+crates/poet-filter/src/condense.rs:64:pub fn condense(output: &str, options: &Options) -> Condensed {
+crates/poet-filter/src/condense.rs:99:fn rules_note(format: Format, dropped: usize) -> String {
+crates/poet-filter/src/lib.rs:40:pub use condense::{condense, Condensed, Options, DEFAULT_BUDGET};
+crates/poet-filter/src/lib.rs:41:pub use failure::is_failure;
+crates/poet-filter/src/lib.rs:42:pub use format::{detect, Format};
+crates/poet-filter/src/failure.rs:6:pub fn is_failure(line: &str) -> bool {
+crates/poet-filter/src/failure.rs:12:fn diagnostic(line: &str) -> bool {
+crates/poet-filter/src/failure.rs:36:fn test_verdict(line: &str) -> bool {
+crates/poet-filter/src/failure.rs:54:fn traceback(line: &str) -> bool {
+crates/poet-filter/src/failure.rs:70:fn shell(line: &str) -> bool {
+crates/poet-filter/src/failure.rs:77:fn starts_with_word(line: &str, word: &str) -> bool {

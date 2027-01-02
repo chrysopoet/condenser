@@ -1,6 +1,6 @@
 # poet-filter-testkit
 
-The tests' side of the condensing port, `Condenser` ([ADR condensing-port](../../docs/adr/condensing-port.md)). For tests only; never shipped.
+The tests' side of the condensing port, `Filter` ([ADR condensing-port](../../docs/adr/condensing-port.md)). For tests only; never shipped.
 
 - **Depends on:** [the core](../poet-filter/README.md), and `proptest`.
 - **Must not depend on:** the command, or the consumer test.
@@ -24,4 +24,4 @@ condense_contract(&Rules);
 condense_contract(&Reference);
 ```
 
-A new strategy is a new implementation of `Condenser`: its crate's tests call `condense_contract` on it, and it is listed in [`docs/ports.toml`](../../docs/ports.toml).
+A new strategy is a new implementation of `Filter`: its crate's tests call `condense_contract` on it, and it is listed in [`docs/ports.toml`](../../docs/ports.toml).

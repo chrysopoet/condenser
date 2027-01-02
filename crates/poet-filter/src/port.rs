@@ -5,7 +5,7 @@ use crate::condense::{condense, Condensed, Options};
 /// A way to condense an output. An implementation keeps every failure line, counts what it
 /// dropped, and returns output of [`Format::Exact`](crate::Format::Exact) unchanged; the
 /// testkit's contract checks it.
-pub trait Condenser {
+pub trait Filter {
     /// Condenses `output` as `options` asks: its format, its budget in characters, and where the
     /// caller keeps the whole output.
     fn condense(&self, output: &str, options: &Options) -> Condensed;
@@ -15,7 +15,7 @@ pub trait Condenser {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Rules;
 
-impl Condenser for Rules {
+impl Filter for Rules {
     fn condense(&self, output: &str, options: &Options) -> Condensed {
         condense(output, options)
     }
