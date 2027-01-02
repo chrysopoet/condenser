@@ -1,5 +1,5 @@
 //! The tests' side of poet-filter's condensing port (ADR condensing-port): [`Reference`], the simplest correct
-//! strategy, and [`condense_contract`], what every [`Condenser`] must do. A new strategy is judged
+//! strategy, and [`condense_contract`], what every [`Filter`] must do. A new strategy is judged
 //! by running the contract on it, and by comparing it with [`Reference`]. Never shipped.
 //!
 //! ```
@@ -11,7 +11,7 @@
 //! ```
 #![warn(missing_docs)]
 
-use poet_filter::{is_failure, Condensed, Condenser, Format, Options};
+use poet_filter::{is_failure, Condensed, Filter, Format, Options};
 use proptest::prelude::*;
 use proptest::test_runner::{Config, RngAlgorithm, TestCaseError, TestRng, TestRunner};
 
@@ -55,7 +55,7 @@ pub fn format() -> impl Strategy<Value = Format> {
 /// fixed seed, so every run sees the same cases. Panics with the first case that fails.
 fn each_case(
     check: impl Fn(&str, &Options, &Condensed) -> Result<(), TestCaseError>,
-    strategy: &impl Condenser,
+    strategy: &impl Filter,
 ) {
     let config = Config {
         failure_persistence: None,
@@ -77,7 +77,7 @@ fn each_case(
 
 /// Nothing panics, and the counts add up: the lines in are the input's, the lines out are the
 /// text's, no more lines are dropped than came in, and the format is the one asked for.
-pub fn counts_add_up(strategy: &impl Condenser) {
+pub fn counts_add_up(strategy: &impl Filter) {
     each_case(
         |output, options, condensed| {
             prop_assert_eq!(condensed.lines_in, output.lines().count());
@@ -93,7 +93,7 @@ pub fn counts_add_up(strategy: &impl Condenser) {
 }
 
 /// Every failure line of the input is a line of the result, whatever the budget.
-pub fn keeps_every_failure(strategy: &impl Condenser) {
+pub fn keeps_every_failure(strategy: &impl Filter) {
     each_case(
         |output, _, condensed| {
             for line in output.lines().filter(|line| is_failure(line)) {
@@ -110,7 +110,7 @@ pub fn keeps_every_failure(strategy: &impl Condenser) {
 }
 
 /// Output of [`Format::Exact`] comes back unchanged, even with no budget.
-pub fn returns_exact_output_unchanged(strategy: &impl Condenser) {
+pub fn returns_exact_output_unchanged(strategy: &impl Filter) {
     each_case(
         |output, _, _| {
             let exact = strategy.condense(output, &Options::new(Format::Exact).with_budget(0));
@@ -122,8 +122,8 @@ pub fn returns_exact_output_unchanged(strategy: &impl Condenser) {
     );
 }
 
-/// Everything a [`Condenser`] must do. Panics, naming the case, when `strategy` fails one part.
-pub fn condense_contract(strategy: &impl Condenser) {
+/// Everything a [`Filter`] must do. Panics, naming the case, when `strategy` fails one part.
+pub fn condense_contract(strategy: &impl Filter) {
     counts_add_up(strategy);
     keeps_every_failure(strategy);
     returns_exact_output_unchanged(strategy);
@@ -135,7 +135,7 @@ pub fn condense_contract(strategy: &impl Condenser) {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Reference;
 
-impl Condenser for Reference {
+impl Filter for Reference {
     fn condense(&self, output: &str, options: &Options) -> Condensed {
         let lines: Vec<&str> = output.lines().collect();
         let whole = |text: String| Condensed {

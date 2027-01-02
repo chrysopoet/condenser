@@ -45,5 +45,5 @@ mod stream;
 pub use condense::{condense, Condensed, Options, DEFAULT_BUDGET};
 pub use failure::is_failure;
 pub use format::{detect, Format};
-pub use port::{Condenser, Rules};
+pub use port::{Filter, Rules};
 pub use stream::{condense_reader, Report};

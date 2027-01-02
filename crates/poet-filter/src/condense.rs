@@ -1,8 +1,7 @@
 //! The one entry point: the rules of the format, then the budget.
 
-use crate::budget::fit;
 use crate::format::Format;
-use crate::rules::apply;
+use crate::stream::Filter;
 
 /// The budget when the caller gives none, in characters: about 60 lines of 60 characters.
 pub const DEFAULT_BUDGET: usize = 4000;
@@ -72,43 +71,7 @@ pub struct Condensed {
 /// Condenses `output` by `options`: the rules of the format first, then the budget. Output of
 /// [`Format::Exact`] comes back unchanged.
 pub fn condense(output: &str, options: &Options) -> Condensed {
-    let input: Vec<&str> = output.lines().collect();
-    let lines_in = input.len();
-    if options.format == Format::Exact {
-        return Condensed {
-            text: output.to_string(),
-            format: options.format,
-            lines_in,
-            lines_out: lines_in,
-            dropped_by_rules: 0,
-            dropped_by_budget: 0,
-        };
-    }
-    let (lines, dropped_by_rules) = apply(options.format, &input);
-    let fitted = fit(
-        options.format,
-        lines,
-        options.budget,
-        options.full_output.as_deref(),
-        options.first_line,
-    );
-    let mut out = Vec::with_capacity(fitted.lines.len() + 1);
-    if dropped_by_rules > 0 {
-        out.push(rules_note(options.format, dropped_by_rules));
-    }
-    out.extend(fitted.lines);
-    let mut text = out.join("\n");
-    if !out.is_empty() && (output.ends_with('\n') || dropped_by_rules > 0 || fitted.dropped > 0) {
-        text.push('\n');
-    }
-    Condensed {
-        text,
-        format: options.format,
-        lines_in,
-        lines_out: out.len(),
-        dropped_by_rules,
-        dropped_by_budget: fitted.dropped,
-    }
+    Filter::condense_str(output, options)
 }
 
 /// The first line of an output whose rules dropped lines: how many, and of what kind.

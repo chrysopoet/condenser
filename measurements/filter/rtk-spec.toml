@@ -1,0 +1,18 @@
+# The comparison of poet-filter with RTK on the same three commands of a fixture crate (ADR
+# format-and-budget). Each group runs the commands through its own filter and prints one run per
+# command. Run from the repository's root, with RTK on the PATH:
+#   poet-eval spec run measurements/filter/rtk-spec.toml
+spec = 1
+measurement = "poet-filter-vs-rtk"
+group = "{cell}"
+output = "lines"
+timeout = "20m"
+repeat = 1
+
+[[cell]]
+name = "rtk"
+command = ["sh", "measurements/filter/rtk-compare.sh", "rtk"]
+
+[[cell]]
+name = "poet-filter"
+command = ["sh", "measurements/filter/rtk-compare.sh", "poet-filter"]

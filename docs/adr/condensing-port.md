@@ -35,7 +35,7 @@ check = "test crates/poet-filter-cli/tests/architecture.rs::every_poet_filter_cr
 The condensing algorithm sits behind a single port trait in the core crate (`crates/poet-filter/src/port.rs`):
 
 ```rust
-pub trait Condenser {
+pub trait Filter {
     fn condense(&self, output: &str, options: &Options) -> Condensed;
 }
 ```

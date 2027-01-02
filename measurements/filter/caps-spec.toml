@@ -1,9 +1,9 @@
-# What a cap on each tool result would save, against the cost as recorded (ADR 55rb). One run
-# per recorded session of this repository with at least 20 replies, for each cap. replay cuts
-# a long result to the cap and re-prices the session; it does not model a re-read that a cut
+# What a cap on each tool result would save, against the cost as recorded (ADR format-and-budget).
+# One run per recorded session of this repository with at least 20 replies, for each cap. replay
+# cuts a long result to the cap and re-prices the session; it does not model a re-read that a cut
 # result may cause, so the saving is an upper bound.
 # Run from the repository's root (with `replay` on PATH or REPLAY_BIN set):
-#   ledgerbook spec run measurements/condenser/caps-spec.toml
+#   poet-eval spec run measurements/filter/caps-spec.toml
 spec = 1
 measurement = "tool-output-caps"
 group = "{cell}"

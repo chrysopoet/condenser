@@ -61,7 +61,7 @@ pub fn condense_reader(mut input: impl BufRead, options: &Options) -> io::Result
     Ok(filter.window.finish(count, filter.dropped, newline, lossy))
 }
 
-struct Filter<'a> {
+pub(crate) struct Filter<'a> {
     window: Window<'a>,
     previous: Option<String>,
     previous_blank: bool,
@@ -71,6 +71,30 @@ struct Filter<'a> {
     dropped: usize,
 }
 impl<'a> Filter<'a> {
+    pub(crate) fn condense_str(output: &str, options: &Options) -> Condensed {
+        if options.format == Format::Exact {
+            let lines = output.lines().count();
+            return Condensed {
+                text: output.to_string(),
+                format: Format::Exact,
+                lines_in: lines,
+                lines_out: lines,
+                dropped_by_rules: 0,
+                dropped_by_budget: 0,
+            };
+        }
+        let mut filter = Filter::new(options);
+        let mut count = 0;
+        for raw in output.lines() {
+            filter.line(raw, count);
+            count += 1;
+        }
+        filter.finish_package();
+        filter.finish_grep();
+        filter
+            .window
+            .finish_condensed(count, filter.dropped, output.ends_with('\n'))
+    }
     fn new(options: &'a Options) -> Self {
         Self {
             window: Window::new(options),
@@ -337,13 +361,12 @@ impl<'a> Window<'a> {
             self.dropped += g.count;
         }
     }
-    fn finish(
-        mut self,
+    fn finish_condensed(
+        &mut self,
         lines_in: usize,
         dropped_by_rules: usize,
         newline: bool,
-        lossy: bool,
-    ) -> Report {
+    ) -> Condensed {
         while !self.queue.is_empty() {
             self.emit();
         }
@@ -357,21 +380,31 @@ impl<'a> Window<'a> {
         if format != Format::Exact && !newline && dropped_by_rules == 0 && self.dropped == 0 {
             self.text.pop();
         }
+        Condensed {
+            text: std::mem::take(&mut self.text),
+            format,
+            lines_in,
+            lines_out: self.written,
+            dropped_by_rules,
+            dropped_by_budget: self.dropped,
+        }
+    }
+    fn finish(
+        mut self,
+        lines_in: usize,
+        dropped_by_rules: usize,
+        newline: bool,
+        lossy: bool,
+    ) -> Report {
+        let output = self.finish_condensed(lines_in, dropped_by_rules, newline);
         Report {
-            charged: count_utf8_chars(&self.text),
+            charged: count_utf8_chars(&output.text),
             budget: self.options.budget,
             protected: self.protected,
             marker_cost: self.markers,
             clipped: self.clipped,
             lossy,
-            output: Condensed {
-                text: self.text,
-                format,
-                lines_in,
-                lines_out: self.written,
-                dropped_by_rules,
-                dropped_by_budget: self.dropped,
-            },
+            output,
         }
     }
 }

@@ -15,14 +15,14 @@ The library that condenses a command's output: the format of each command line, 
 | `Options` | The format, the budget in characters (`DEFAULT_BUDGET`, 4000), where the caller keeps the full output, and the file's line number of the output's first line (`with_first_line`, 1 by default). |
 | `Condensed` | The text, and the lines in, out, dropped by the rules and dropped by the budget. |
 | `is_failure(line)` | Whether a line reports a failure; the budget never drops one. |
-| `Condenser` | The port of the condensing strategy (ADR condensing-port): `condense(output, &Options)`. Every tuning value stays inside an implementation. |
+| `Filter` | The port of the condensing strategy (ADR condensing-port): `condense(output, &Options)`. Every tuning value stays inside an implementation. |
 | `Rules` | poet-filter's strategy, the rules then the budget; `condense` is this. |
 
 ## Algorithm ports
 
 | Port | Implementations | Reference implementation | Contract |
 |---|---|---|---|
-| `Condenser` | `Rules` | `Reference`, in [poet-filter-testkit](../poet-filter-testkit/README.md) | `condense_contract`, in poet-filter-testkit |
+| `Filter` | `Rules` | `Reference`, in [poet-filter-testkit](../poet-filter-testkit/README.md) | `condense_contract`, in poet-filter-testkit |
 
 The ports are listed in [`docs/ports.toml`](../../docs/ports.toml).
 

@@ -1,0 +1,18 @@
+# The task-success comparison of poet-filter with no filter (ADR format-and-budget). Each cell runs
+# the same six small fixes with one headless agent session per task, capped at $0.40 each.
+# Run from the repository's root:
+#   poet-eval spec run measurements/filter/task-spec.toml
+spec = 1
+measurement = "poet-filter-task-success"
+group = "{cell}"
+output = "lines"
+timeout = "90m"
+repeat = 1
+
+[[cell]]
+name = "plain"
+command = ["bash", "measurements/filter/task-run.sh", "plain"]
+
+[[cell]]
+name = "condensed"
+command = ["bash", "measurements/filter/task-run.sh", "condensed"]

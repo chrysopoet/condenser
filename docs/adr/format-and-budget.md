@@ -109,7 +109,7 @@ Indented nextest failures, panic locations, TypeScript error codes, and compiler
 
 ### Crates and Interface
 
-- `poet-filter`: zero-dependency core exposing `detect`, `condense`, `condense_reader`, `is_failure`, `Options`, `Condensed`, `Report`, `Condenser`, `Rules`, and structured `evidence` / `pages` views.
+- `poet-filter`: zero-dependency core exposing `detect`, `condense`, `condense_reader`, `is_failure`, `Options`, `Condensed`, `Report`, `Filter`, `Rules`, and structured `evidence` / `pages` views.
 - `poet-filter-cli`: pipe command (`filter`, `schema`) using standard exit codes (`0`, `1`, `2`, `141`).
 - `poet-filter-consumer`: integration tests exercising the library surface.
 

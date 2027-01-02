@@ -1,7 +1,7 @@
 //! The reference implementation passes the contract, and the contract catches a strategy that
 //! breaks it.
 
-use poet_filter::{Condensed, Condenser, Format, Options};
+use poet_filter::{Condensed, Filter, Format, Options};
 use poet_filter_testkit::{condense_contract, keeps_every_failure, Reference};
 
 #[test]
@@ -31,7 +31,7 @@ fn output_that_fits_comes_back_whole() {
 /// A strategy that keeps only the first line: it loses failures.
 struct FirstLine;
 
-impl Condenser for FirstLine {
+impl Filter for FirstLine {
     fn condense(&self, output: &str, options: &Options) -> Condensed {
         let text = output
             .lines()
